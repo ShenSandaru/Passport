@@ -14,6 +14,12 @@ import countriesReducer, {
 } from '../src/features/countries/countriesSlice';
 import type { RootState } from '../src/app/store';
 
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(),
+  setItem: jest.fn(),
+  removeItem: jest.fn(),
+}));
+
 function createCountriesStore() {
   return configureStore({
     reducer: {

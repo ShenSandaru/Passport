@@ -19,6 +19,7 @@ export interface NearbyCountry {
 
 export interface SampleCountry {
   id: string;
+  alpha2Code: string;
   name: string;
   officialName: string;
   flag: string;
@@ -39,6 +40,7 @@ export interface SampleCountry {
 export const SAMPLE_COUNTRIES: SampleCountry[] = [
   {
     id: 'JPN',
+    alpha2Code: 'JP',
     name: 'Japan',
     officialName: 'Japan',
     flag: '🇯🇵',
@@ -62,6 +64,7 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
   },
   {
     id: 'CHE',
+    alpha2Code: 'CH',
     name: 'Switzerland',
     officialName: 'Swiss Confederation',
     flag: '🇨🇭',
@@ -80,6 +83,7 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
   },
   {
     id: 'ITA',
+    alpha2Code: 'IT',
     name: 'Italy',
     officialName: 'Italian Republic',
     flag: '🇮🇹',
@@ -98,6 +102,7 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
   },
   {
     id: 'LKA',
+    alpha2Code: 'LK',
     name: 'Sri Lanka',
     officialName: 'Democratic Socialist Republic of Sri Lanka',
     flag: '🇱🇰',
@@ -120,6 +125,7 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
   },
   {
     id: 'AUS',
+    alpha2Code: 'AU',
     name: 'Australia',
     officialName: 'Commonwealth of Australia',
     flag: '🇦🇺',
@@ -142,6 +148,7 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
   },
   {
     id: 'CAN',
+    alpha2Code: 'CA',
     name: 'Canada',
     officialName: 'Canada',
     flag: '🇨🇦',

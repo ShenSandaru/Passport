@@ -32,6 +32,7 @@ export interface NearbyCountry {
 
 export interface Country {
   id: string;
+  alpha2Code?: string;
   name: string;
   officialName: string;
   flag: string;

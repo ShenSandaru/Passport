@@ -1,0 +1,6 @@
+name = "passport-unsplash-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Do NOT put UNSPLASH_ACCESS_KEY in this file.
+# Set it securely using: npx wrangler secret put UNSPLASH_ACCESS_KEY

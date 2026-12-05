@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import {
   Image,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -18,6 +19,7 @@ import {
   useAppTheme,
 } from '../../../theme';
 import type { Country } from '../../../types/country';
+import { useCountryImage } from '../hooks/useCountryImage';
 
 export interface CountryCardProps {
   country: Country;
@@ -35,6 +37,15 @@ export const CountryCard = memo(function CountryCard({
   style,
 }: CountryCardProps) {
   const { colors } = useAppTheme();
+  const {
+    imageSource,
+    alt,
+    photographer,
+    photographerUrl,
+    provider,
+    providerUrl,
+    onImageError,
+  } = useCountryImage(country, 'card');
 
   return (
     <Pressable
@@ -51,12 +62,15 @@ export const CountryCard = memo(function CountryCard({
         style,
       ]}
     >
-      <View style={styles.imageWrapper}>
+      <View
+        style={[styles.imageWrapper, { backgroundColor: colors.skeletonBase }]}
+      >
         <Image
-          source={country.image}
+          source={imageSource}
           style={styles.image}
           resizeMode="cover"
-          accessibilityLabel={country.name}
+          onError={onImageError}
+          accessibilityLabel={alt}
         />
 
         <Pressable
@@ -84,9 +98,7 @@ export const CountryCard = memo(function CountryCard({
         </Pressable>
       </View>
 
-      <View
-        style={[styles.summary, { backgroundColor: colors.surfaceCard }]}
-      >
+      <View style={[styles.summary, { backgroundColor: colors.surfaceCard }]}>
         <View style={styles.titleRow}>
           <Text style={styles.flag}>{country.flag}</Text>
           <Text
@@ -108,6 +120,44 @@ export const CountryCard = memo(function CountryCard({
         >
           {country.region.toUpperCase()}
         </Text>
+        {photographer ? (
+          <Text
+            style={[styles.attribution, { color: colors.textMuted }]}
+            numberOfLines={2}
+          >
+            {'Photo by '}
+            <Text
+              accessibilityRole="link"
+              style={[styles.attributionLink, { color: colors.actionPrimary }]}
+              onPress={() => {
+                if (photographerUrl) {
+                  void Linking.openURL(photographerUrl);
+                }
+              }}
+            >
+              {photographer}
+            </Text>
+            {provider ? (
+              <>
+                {' on '}
+                <Text
+                  accessibilityRole="link"
+                  style={[
+                    styles.attributionLink,
+                    { color: colors.actionPrimary },
+                  ]}
+                  onPress={() => {
+                    if (providerUrl) {
+                      void Linking.openURL(providerUrl);
+                    }
+                  }}
+                >
+                  {provider}
+                </Text>
+              </>
+            ) : null}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -169,5 +219,12 @@ const styles = StyleSheet.create({
   },
   region: {
     ...typography.caption,
+  },
+  attribution: {
+    ...typography.caption,
+    marginTop: spacing[4],
+  },
+  attributionLink: {
+    textDecorationLine: 'underline',
   },
 });

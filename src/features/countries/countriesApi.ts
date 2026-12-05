@@ -1,5 +1,9 @@
-import type { Country, CountryImageSource } from '../../types/country';
+import type { Country } from '../../types/country';
 import { SAMPLE_COUNTRIES } from './data/sampleCountries';
+import {
+  getCountryImage,
+  normalizeCountryCode,
+} from './services/countryImageService';
 
 /**
  * REST Countries v3.1 (`restcountries.com/v3.1`) was deprecated by its host
@@ -42,6 +46,8 @@ export interface ApiCountryLanguage {
 }
 
 export interface ApiCountryItem {
+  alpha2Code?: string;
+  cca2?: string;
   alpha3Code?: string;
   cca3?: string;
   name?: string | { common?: string; official?: string };
@@ -79,8 +85,6 @@ const CURATED_BY_CODE = new Map(
 const CURATED_ORDER = new Map(
   SAMPLE_COUNTRIES.map((country, index) => [country.id, index]),
 );
-
-const FALLBACK_HERO_IMAGE: CountryImageSource = SAMPLE_COUNTRIES[0].image;
 
 function formatPopulation(population?: number): string {
   if (typeof population !== 'number' || Number.isNaN(population)) {
@@ -218,10 +222,15 @@ export function mapApiCountryToCountry(item: ApiCountryItem): Country {
   const subregion =
     item.subregion?.trim() || curated?.subregion || region || 'Not available';
 
+  const alpha2Code =
+    normalizeCountryCode(item.alpha2Code ?? item.cca2 ?? curated?.alpha2Code) ??
+    undefined;
+
   const flagImageUrl = item.flags?.png;
-  const image: CountryImageSource =
-    curated?.image ??
-    (flagImageUrl ? { uri: flagImageUrl } : FALLBACK_HERO_IMAGE);
+  const resolvedImage = getCountryImage(alpha2Code, {
+    flagImageUrl,
+    countryName: name,
+  });
 
   const currency = item.currencies
     ? formatCurrencies(item.currencies)
@@ -247,6 +256,7 @@ export function mapApiCountryToCountry(item: ApiCountryItem): Country {
 
   return {
     id,
+    alpha2Code,
     name,
     officialName,
     flag,
@@ -262,7 +272,7 @@ export function mapApiCountryToCountry(item: ApiCountryItem): Country {
     about,
     borders,
     nearbyCountries: curated?.nearbyCountries,
-    image,
+    image: resolvedImage.source,
   };
 }
 

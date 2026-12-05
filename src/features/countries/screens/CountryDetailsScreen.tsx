@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import {
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,6 +40,7 @@ import {
   selectCountryDetailsStatus,
   selectHasFullCountryDetails,
 } from '../countriesSlice';
+import { useCountryImage } from '../hooks/useCountryImage';
 
 type CountryDetailsScreenProps = NativeStackScreenProps<
   MainStackParamList,
@@ -85,6 +87,16 @@ export function CountryDetailsScreen({
   const saved = useAppSelector((state) => selectIsFavourite(state, countryId));
 
   const country = storeCountry ?? routeCountry ?? null;
+  const {
+    imageSource: heroSource,
+    alt: heroAlt,
+    photographer,
+    photographerUrl,
+    photoPageUrl,
+    provider,
+    providerUrl,
+    onImageError: handleHeroError,
+  } = useCountryImage(country, 'hero');
 
   useEffect(() => {
     if (!hasFullDetails) {
@@ -138,14 +150,15 @@ export function CountryDetailsScreen({
         <View
           style={[
             styles.hero,
-            { backgroundColor: colors.backgroundSecondary },
+            { backgroundColor: colors.skeletonBase },
           ]}
         >
           <Image
-            source={country.image}
+            source={heroSource}
             style={styles.heroImage}
             resizeMode="cover"
-            accessibilityLabel={country.name}
+            onError={handleHeroError}
+            accessibilityLabel={heroAlt}
           />
           <View
             style={[styles.heroScrim, { backgroundColor: colors.imageScrim }]}
@@ -194,6 +207,61 @@ export function CountryDetailsScreen({
         <View
           style={[styles.body, { backgroundColor: colors.backgroundPrimary }]}
         >
+          {photographer ? (
+            <View style={styles.attributionRow}>
+              <Text
+                style={[styles.attributionText, { color: colors.textMuted }]}
+              >
+                {'Photo by '}
+                <Text
+                  style={[
+                    styles.attributionLink,
+                    { color: colors.actionPrimary },
+                  ]}
+                  onPress={() => {
+                    if (photographerUrl) {
+                      void Linking.openURL(photographerUrl);
+                    }
+                  }}
+                >
+                  {photographer}
+                </Text>
+                {provider ? (
+                  <>
+                    {' on '}
+                    <Text
+                      style={[
+                        styles.attributionLink,
+                        { color: colors.actionPrimary },
+                      ]}
+                      onPress={() => {
+                        if (providerUrl) {
+                          void Linking.openURL(providerUrl);
+                        }
+                      }}
+                    >
+                      {provider}
+                    </Text>
+                  </>
+                ) : null}
+              </Text>
+              {photoPageUrl ? (
+                <Pressable
+                  onPress={() => void Linking.openURL(photoPageUrl)}
+                  hitSlop={spacing[8]}
+                  accessibilityRole="link"
+                  accessibilityLabel="View original photo on Unsplash"
+                >
+                  <Ionicons
+                    name="open-outline"
+                    size={13}
+                    color={colors.actionPrimary}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           <View style={styles.identity}>
             <View style={styles.regionRow}>
               <Text style={styles.flag}>{country.flag}</Text>
@@ -357,15 +425,13 @@ const styles = StyleSheet.create({
     width: '100%',
     position: 'relative',
     overflow: 'hidden',
-    paddingTop: spacing[12],
-    paddingHorizontal: layout.screenHorizontal,
   },
   heroImage: {
     position: 'absolute',
     top: 0,
+    right: 0,
+    bottom: 0,
     left: 0,
-    width: '100%',
-    height: '100%',
   },
   heroScrim: {
     position: 'absolute',
@@ -375,6 +441,12 @@ const styles = StyleSheet.create({
     height: 96,
   },
   heroControls: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingTop: spacing[12],
+    paddingHorizontal: layout.screenHorizontal,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -393,6 +465,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenHorizontal,
     paddingTop: spacing[24],
     gap: 20,
+  },
+  attributionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[4],
+    marginBottom: -spacing[12],
+  },
+  attributionText: {
+    ...typography.caption,
+    flexShrink: 1,
+  },
+  attributionLink: {
+    textDecorationLine: 'underline',
   },
   identity: {
     gap: spacing[4],

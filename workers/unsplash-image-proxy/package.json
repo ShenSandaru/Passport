@@ -1,0 +1,11 @@
+{
+  "name": "passport-unsplash-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker proxy for Passport Unsplash country destination image searches",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret:unsplash": "wrangler secret put UNSPLASH_ACCESS_KEY"
+  }
+}
