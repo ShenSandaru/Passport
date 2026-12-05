@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FlatList,
   Image,
+  Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type ListRenderItem,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -14,7 +18,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import {
-  AppButton,
   AppInput,
   LoadingIndicator,
   ScreenContainer,
@@ -43,14 +46,17 @@ import { RegionFilterChip } from '../components/RegionFilterChip';
 import {
   clearSearchAndFilters,
   fetchCountriesThunk,
+  loadNextPage,
+  resetPagination,
   searchCountriesThunk,
   selectAllCountries,
   selectCountriesError,
   selectCountriesSearchStatus,
   selectCountriesStatus,
-  selectFilteredCountries,
+  selectHasMoreCountries,
   selectSearchQuery,
   selectSelectedRegion,
+  selectVisibleCountries,
   setSearchQuery,
   setSelectedRegion,
 } from '../countriesSlice';
@@ -61,23 +67,16 @@ type ExploreScreenProps = CompositeScreenProps<
   NativeStackScreenProps<MainStackParamList>
 >;
 
-const PAGE_SIZE = 20;
 const FEATURED_FALLBACK = SAMPLE_COUNTRIES[0];
-
-function chunkIntoPairs(items: Country[]): Country[][] {
-  const rows: Country[][] = [];
-  for (let i = 0; i < items.length; i += 2) {
-    rows.push(items.slice(i, i + 2));
-  }
-  return rows;
-}
+const LOAD_MORE_DELAY_MS = 250;
 
 export function ExploreScreen({ navigation }: ExploreScreenProps) {
   const dispatch = useAppDispatch();
 
   const authUser = useAppSelector(selectAuthUser);
   const allCountries = useAppSelector(selectAllCountries);
-  const filteredCountries = useAppSelector(selectFilteredCountries);
+  const visibleCountries = useAppSelector(selectVisibleCountries);
+  const hasMore = useAppSelector(selectHasMoreCountries);
   const searchQuery = useAppSelector(selectSearchQuery);
   const selectedRegion = useAppSelector(selectSelectedRegion);
   const status = useAppSelector(selectCountriesStatus);
@@ -85,7 +84,28 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
   const errorMessage = useAppSelector(selectCountriesError);
   const favouriteIds = useAppSelector(selectFavouriteIds);
 
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const isLoadingMoreRef = useRef(false);
+  const loadMoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingLoadMore = useCallback(() => {
+    if (loadMoreTimerRef.current) {
+      clearTimeout(loadMoreTimerRef.current);
+      loadMoreTimerRef.current = null;
+    }
+    isLoadingMoreRef.current = false;
+    setIsLoadingMore(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (loadMoreTimerRef.current) {
+        clearTimeout(loadMoreTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (status === 'idle') {
@@ -101,25 +121,12 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
 
     const timeoutId = setTimeout(() => {
       void dispatch(searchCountriesThunk(trimmed));
-      setVisibleCount(PAGE_SIZE);
     }, 350);
 
     return () => {
       clearTimeout(timeoutId);
     };
   }, [dispatch, searchQuery]);
-
-  const visibleCountries = useMemo(
-    () => filteredCountries.slice(0, visibleCount),
-    [filteredCountries, visibleCount],
-  );
-
-  const hasMore = visibleCountries.length < filteredCountries.length;
-
-  const countryRows = useMemo(
-    () => chunkIntoPairs(visibleCountries),
-    [visibleCountries],
-  );
 
   const featuredCountry = useMemo(
     () =>
@@ -128,185 +135,339 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     [allCountries],
   );
 
+  const favouriteSet = useMemo(() => new Set(favouriteIds), [favouriteIds]);
+
   const avatarSource = SAMPLE_PROFILE.avatar;
-
   const greetingName = authUser?.firstName || 'Explorer';
-  const isLoading = status === 'loading' || searchStatus === 'loading';
+  const isInitialLoading =
+    !isRefreshing && (status === 'loading' || searchStatus === 'loading');
 
-  const handleRetry = () => {
-    if (searchQuery.trim()) {
-      void dispatch(searchCountriesThunk(searchQuery.trim()));
+  const listData =
+    isInitialLoading || Boolean(errorMessage) ? [] : visibleCountries;
+
+  const handleRefresh = useCallback(async () => {
+    clearPendingLoadMore();
+    setIsRefreshing(true);
+    dispatch(resetPagination());
+
+    try {
+      const trimmed = searchQuery.trim();
+      if (trimmed) {
+        await dispatch(searchCountriesThunk(trimmed));
+      } else {
+        await dispatch(fetchCountriesThunk());
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [clearPendingLoadMore, dispatch, searchQuery]);
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      isLoadingMoreRef.current ||
+      !hasMore ||
+      isInitialLoading ||
+      isRefreshing ||
+      Boolean(errorMessage)
+    ) {
+      return;
+    }
+
+    isLoadingMoreRef.current = true;
+    setIsLoadingMore(true);
+
+    loadMoreTimerRef.current = setTimeout(() => {
+      dispatch(loadNextPage());
+      isLoadingMoreRef.current = false;
+      setIsLoadingMore(false);
+      loadMoreTimerRef.current = null;
+    }, LOAD_MORE_DELAY_MS);
+  }, [dispatch, errorMessage, hasMore, isInitialLoading, isRefreshing]);
+
+  const handleRetry = useCallback(() => {
+    clearPendingLoadMore();
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      void dispatch(searchCountriesThunk(trimmed));
     } else {
       void dispatch(fetchCountriesThunk());
     }
-  };
+  }, [clearPendingLoadMore, dispatch, searchQuery]);
 
-  const handleClearSearch = () => {
+  const handleClearSearch = useCallback(() => {
+    clearPendingLoadMore();
     dispatch(clearSearchAndFilters());
-    setVisibleCount(PAGE_SIZE);
-  };
+  }, [clearPendingLoadMore, dispatch]);
 
-  return (
-    <ScreenContainer
-      scrollable
-      edges={['top', 'left', 'right']}
-      contentContainerStyle={styles.content}
-    >
-      <View style={styles.greetingBlock}>
-        <View style={styles.brandRow}>
-          <View style={styles.wordmarkRow}>
-            <Ionicons name="globe-outline" size={24} color={colors.primary} />
-            <Text style={styles.wordmark}>passport</Text>
+  const handleSearchChange = useCallback(
+    (text: string) => {
+      clearPendingLoadMore();
+      dispatch(setSearchQuery(text));
+    },
+    [clearPendingLoadMore, dispatch],
+  );
+
+  const handleSelectRegion = useCallback(
+    (region: (typeof REGION_FILTERS)[number]) => {
+      clearPendingLoadMore();
+      dispatch(setSelectedRegion(region));
+    },
+    [clearPendingLoadMore, dispatch],
+  );
+
+  const handleOpenCountry = useCallback(
+    (country: Country) => {
+      navigation.navigate('CountryDetails', {
+        countryId: country.id,
+        country,
+      });
+    },
+    [navigation],
+  );
+
+  const handleToggleFavourite = useCallback(
+    (countryId: string) => {
+      dispatch(toggleFavourite(countryId));
+    },
+    [dispatch],
+  );
+
+  const renderCountryItem: ListRenderItem<Country> = useCallback(
+    ({ item }) => (
+      <CountryCard
+        country={item}
+        isFavourite={favouriteSet.has(item.id)}
+        onPress={() => handleOpenCountry(item)}
+        onToggleFavourite={() => handleToggleFavourite(item.id)}
+        style={styles.gridCard}
+      />
+    ),
+    [favouriteSet, handleOpenCountry, handleToggleFavourite],
+  );
+
+  const keyExtractor = useCallback((item: Country) => item.id, []);
+
+  // Memoized React element (not a component function) so AppInput keeps focus while typing.
+  const listHeader = useMemo(
+    () => (
+      <View style={styles.headerContainer}>
+        <View style={styles.greetingBlock}>
+          <View style={styles.brandRow}>
+            <View style={styles.wordmarkRow}>
+              <Ionicons name="globe-outline" size={24} color={colors.primary} />
+              <Text style={styles.wordmark}>passport</Text>
+            </View>
+
+            <Pressable
+              onPress={() => navigation.navigate('Profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              style={styles.avatarButton}
+            >
+              <Image
+                source={avatarSource}
+                style={styles.avatarImage}
+                resizeMode="cover"
+              />
+            </Pressable>
           </View>
 
-          <Pressable
-            onPress={() => navigation.navigate('Profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            style={styles.avatarButton}
-          >
-            <Image
-              source={avatarSource}
-              style={styles.avatarImage}
-              resizeMode="cover"
-            />
-          </Pressable>
+          <Text style={styles.greetingTitle}>
+            {`Good morning, ${greetingName}`}
+          </Text>
+          <Text style={styles.greetingSubtitle}>
+            Where will curiosity take you today?
+          </Text>
         </View>
 
-        <Text style={styles.greetingTitle}>
-          {`Good morning, ${greetingName}`}
-        </Text>
-        <Text style={styles.greetingSubtitle}>
-          Where will curiosity take you today?
-        </Text>
-      </View>
-
-      <AppInput
-        value={searchQuery}
-        onChangeText={(text) => dispatch(setSearchQuery(text))}
-        placeholder="Search countries..."
-        leftIcon="search-outline"
-        rightIcon={searchQuery ? 'close-circle-outline' : 'arrow-forward'}
-        onRightIconPress={
-          searchQuery ? () => dispatch(setSearchQuery('')) : undefined
-        }
-        returnKeyType="search"
-      />
-
-      <Pressable
-        onPress={() =>
-          navigation.navigate('CountryDetails', {
-            countryId: featuredCountry.id,
-            country: featuredCountry,
-          })
-        }
-        accessibilityRole="button"
-        accessibilityLabel="Discover the World"
-        style={({ pressed }) => [
-          styles.featuredCard,
-          pressed && styles.featuredCardPressed,
-        ]}
-      >
-        <Image
-          source={featuredCountry.image}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+        <AppInput
+          value={searchQuery}
+          onChangeText={handleSearchChange}
+          placeholder="Search countries..."
+          leftIcon="search-outline"
+          rightIcon={searchQuery ? 'close-circle-outline' : 'arrow-forward'}
+          onRightIconPress={
+            searchQuery ? () => handleSearchChange('') : undefined
+          }
+          returnKeyType="search"
         />
-        <View style={[StyleSheet.absoluteFill, styles.featuredOverlay]} />
 
-        <Text style={styles.featuredEyebrow}>THE WORLD IS YOURS</Text>
-        <Text style={styles.featuredTitle}>Discover the World</Text>
-        <Text style={styles.featuredSubtitle}>
-          Explore extraordinary places and cultures.
-        </Text>
-        <View style={styles.featuredCta}>
-          <Text style={styles.featuredCtaText}>Find your next journey</Text>
-          <Ionicons name="arrow-forward" size={18} color={colors.card} />
-        </View>
-      </Pressable>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.regionChips}
-      >
-        {REGION_FILTERS.map((region) => (
-          <RegionFilterChip
-            key={region}
-            label={region}
-            selected={selectedRegion === region}
-            onPress={() => {
-              dispatch(setSelectedRegion(region));
-              setVisibleCount(PAGE_SIZE);
-            }}
+        <Pressable
+          onPress={() => handleOpenCountry(featuredCountry)}
+          accessibilityRole="button"
+          accessibilityLabel="Discover the World"
+          style={({ pressed }) => [
+            styles.featuredCard,
+            pressed && styles.featuredCardPressed,
+          ]}
+        >
+          <Image
+            source={featuredCountry.image}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
           />
-        ))}
-      </ScrollView>
+          <View style={[StyleSheet.absoluteFill, styles.featuredOverlay]} />
 
-      <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>Explore Countries</Text>
-        <Text style={styles.sectionSubtitle}>Find your next destination.</Text>
+          <Text style={styles.featuredEyebrow}>THE WORLD IS YOURS</Text>
+          <Text style={styles.featuredTitle}>Discover the World</Text>
+          <Text style={styles.featuredSubtitle}>
+            Explore extraordinary places and cultures.
+          </Text>
+          <View style={styles.featuredCta}>
+            <Text style={styles.featuredCtaText}>Find your next journey</Text>
+            <Ionicons name="arrow-forward" size={18} color={colors.card} />
+          </View>
+        </Pressable>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.regionChips}
+        >
+          {REGION_FILTERS.map((region) => (
+            <RegionFilterChip
+              key={region}
+              label={region}
+              selected={selectedRegion === region}
+              onPress={() => handleSelectRegion(region)}
+            />
+          ))}
+        </ScrollView>
+
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Explore Countries</Text>
+          <Text style={styles.sectionSubtitle}>Find your next destination.</Text>
+        </View>
       </View>
+    ),
+    [
+      avatarSource,
+      featuredCountry,
+      greetingName,
+      handleOpenCountry,
+      handleSearchChange,
+      handleSelectRegion,
+      navigation,
+      searchQuery,
+      selectedRegion,
+    ],
+  );
 
-      {isLoading ? (
-        <LoadingIndicator message="Discovering more countries..." />
-      ) : errorMessage ? (
+  const listEmpty = useMemo(() => {
+    if (isInitialLoading) {
+      return <LoadingIndicator message="Discovering more countries..." />;
+    }
+
+    if (errorMessage) {
+      return (
         <EmptyState
           title="A little detour"
           subtitle={errorMessage}
           actionLabel="Retry"
           onAction={handleRetry}
         />
-      ) : filteredCountries.length === 0 ? (
-        <EmptyState
-          title="No countries found."
-          subtitle="Try a different country name or region."
-          actionLabel="Clear search"
-          onAction={handleClearSearch}
-        />
-      ) : (
-        <>
-          <View style={styles.grid}>
-            {countryRows.map((row, rowIndex) => (
-              <View key={rowIndex} style={styles.gridRow}>
-                {row.map((country) => (
-                  <CountryCard
-                    key={country.id}
-                    country={country}
-                    isFavourite={favouriteIds.includes(country.id)}
-                    onPress={() =>
-                      navigation.navigate('CountryDetails', {
-                        countryId: country.id,
-                        country,
-                      })
-                    }
-                    onToggleFavourite={() =>
-                      dispatch(toggleFavourite(country.id))
-                    }
-                  />
-                ))}
-                {row.length === 1 ? <View style={styles.gridSpacer} /> : null}
-              </View>
-            ))}
-          </View>
+      );
+    }
 
-          {hasMore ? (
-            <AppButton
-              title={`Load more countries (${filteredCountries.length - visibleCountries.length} remaining)`}
-              variant="secondary"
-              onPress={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            />
-          ) : null}
-        </>
-      )}
+    const subtitle =
+      selectedRegion !== 'All' && !searchQuery.trim()
+        ? `No countries found in ${selectedRegion}.`
+        : 'Try a different country name or region.';
+
+    return (
+      <EmptyState
+        title="No countries found."
+        subtitle={subtitle}
+        actionLabel="Clear search"
+        onAction={handleClearSearch}
+      />
+    );
+  }, [
+    errorMessage,
+    handleClearSearch,
+    handleRetry,
+    isInitialLoading,
+    searchQuery,
+    selectedRegion,
+  ]);
+
+  const listFooter = useMemo(() => {
+    if (listData.length === 0) {
+      return undefined;
+    }
+
+    if (isLoadingMore) {
+      return (
+        <LoadingIndicator
+          size="small"
+          layout="horizontal"
+          message="Discovering more countries..."
+        />
+      );
+    }
+
+    if (!hasMore) {
+      return (
+        <View style={styles.endOfList}>
+          <Ionicons
+            name="checkmark-circle-outline"
+            size={24}
+            color={colors.primary}
+          />
+          <Text style={styles.endOfListTitle}>A world well explored</Text>
+          <Text style={styles.endOfListSubtitle}>
+            You’ve reached the end. Where to next?
+          </Text>
+        </View>
+      );
+    }
+
+    return undefined;
+  }, [hasMore, isLoadingMore, listData.length]);
+
+  return (
+    <ScreenContainer padded={false} edges={['top', 'left', 'right']}>
+      <FlatList
+        data={listData}
+        renderItem={renderCountryItem}
+        keyExtractor={keyExtractor}
+        numColumns={2}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
+        columnWrapperStyle={styles.columnWrapper}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={8}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
+  listContent: {
+    paddingHorizontal: layout.screenHorizontal,
     paddingTop: spacing[8],
+    paddingBottom: spacing[24],
+    flexGrow: 1,
+  },
+  headerContainer: {
     gap: spacing[16],
+    marginBottom: spacing[16],
   },
   greetingBlock: {
     gap: spacing[4],
@@ -414,14 +575,27 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.textSecondary,
   },
-  grid: {
+  columnWrapper: {
     gap: spacing[16],
+    marginBottom: spacing[16],
   },
-  gridRow: {
-    flexDirection: 'row',
-    gap: spacing[16],
+  gridCard: {
+    maxWidth: '48%',
   },
-  gridSpacer: {
-    flex: 1,
+  endOfList: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing[24],
+    gap: spacing[8],
+  },
+  endOfListTitle: {
+    ...typography.section,
+    color: colors.primary,
+    textAlign: 'center',
+  },
+  endOfListSubtitle: {
+    ...typography.label,
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
 });

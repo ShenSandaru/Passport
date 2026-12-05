@@ -14,6 +14,8 @@ import {
   searchCountriesByName,
 } from './countriesApi';
 
+export const COUNTRIES_PAGE_SIZE = 20;
+
 export type CountriesStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
 
 export interface CountriesState {
@@ -22,6 +24,7 @@ export interface CountriesState {
   detailsById: Record<string, Country>;
   searchQuery: string;
   selectedRegion: RegionFilter;
+  visibleCount: number;
   status: CountriesStatus;
   searchStatus: CountriesStatus;
   detailsStatus: CountriesStatus;
@@ -35,12 +38,24 @@ const initialState: CountriesState = {
   detailsById: {},
   searchQuery: '',
   selectedRegion: 'All',
+  visibleCount: COUNTRIES_PAGE_SIZE,
   status: 'idle',
   searchStatus: 'idle',
   detailsStatus: 'idle',
   error: null,
   detailsError: null,
 };
+
+function deduplicateById(countries: Country[]): Country[] {
+  const seen = new Set<string>();
+  return countries.filter((country) => {
+    if (seen.has(country.id)) {
+      return false;
+    }
+    seen.add(country.id);
+    return true;
+  });
+}
 
 export const fetchCountriesThunk = createAsyncThunk<
   Country[],
@@ -93,6 +108,7 @@ const countriesSlice = createSlice({
   reducers: {
     setSearchQuery(state, action: PayloadAction<string>) {
       state.searchQuery = action.payload;
+      state.visibleCount = COUNTRIES_PAGE_SIZE;
       if (!action.payload.trim()) {
         state.searchResults = null;
         state.searchStatus = 'idle';
@@ -103,15 +119,23 @@ const countriesSlice = createSlice({
     },
     setSelectedRegion(state, action: PayloadAction<RegionFilter>) {
       state.selectedRegion = action.payload;
+      state.visibleCount = COUNTRIES_PAGE_SIZE;
     },
     clearSearchAndFilters(state) {
       state.searchQuery = '';
       state.selectedRegion = 'All';
       state.searchResults = null;
       state.searchStatus = 'idle';
+      state.visibleCount = COUNTRIES_PAGE_SIZE;
       if (state.status === 'succeeded') {
         state.error = null;
       }
+    },
+    loadNextPage(state) {
+      state.visibleCount += COUNTRIES_PAGE_SIZE;
+    },
+    resetPagination(state) {
+      state.visibleCount = COUNTRIES_PAGE_SIZE;
     },
   },
   extraReducers: (builder) => {
@@ -122,7 +146,8 @@ const countriesSlice = createSlice({
       })
       .addCase(fetchCountriesThunk.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.items = action.payload;
+        state.items = deduplicateById(action.payload);
+        state.visibleCount = COUNTRIES_PAGE_SIZE;
         state.error = null;
       })
       .addCase(fetchCountriesThunk.rejected, (state, action) => {
@@ -130,16 +155,27 @@ const countriesSlice = createSlice({
         state.error =
           action.payload ?? 'We couldn’t load your destinations.';
       })
-      .addCase(searchCountriesThunk.pending, (state) => {
+      .addCase(searchCountriesThunk.pending, (state, action) => {
+        if (action.meta.arg.trim() !== state.searchQuery.trim()) {
+          return;
+        }
         state.searchStatus = 'loading';
         state.error = null;
       })
       .addCase(searchCountriesThunk.fulfilled, (state, action) => {
+        // Ignore stale results if the user has already changed the search query.
+        if (action.meta.arg.trim() !== state.searchQuery.trim()) {
+          return;
+        }
         state.searchStatus = 'succeeded';
-        state.searchResults = action.payload;
+        state.searchResults = deduplicateById(action.payload);
+        state.visibleCount = COUNTRIES_PAGE_SIZE;
         state.error = null;
       })
       .addCase(searchCountriesThunk.rejected, (state, action) => {
+        if (action.meta.arg.trim() !== state.searchQuery.trim()) {
+          return;
+        }
         state.searchStatus = 'failed';
         state.error =
           action.payload ?? 'Unable to search countries right now.';
@@ -161,8 +197,13 @@ const countriesSlice = createSlice({
   },
 });
 
-export const { setSearchQuery, setSelectedRegion, clearSearchAndFilters } =
-  countriesSlice.actions;
+export const {
+  setSearchQuery,
+  setSelectedRegion,
+  clearSearchAndFilters,
+  loadNextPage,
+  resetPagination,
+} = countriesSlice.actions;
 
 export const selectAllCountries = (state: RootState) => state.countries.items;
 export const selectSearchResults = (state: RootState) =>
@@ -171,6 +212,8 @@ export const selectSearchQuery = (state: RootState) =>
   state.countries.searchQuery;
 export const selectSelectedRegion = (state: RootState) =>
   state.countries.selectedRegion;
+export const selectVisibleCount = (state: RootState) =>
+  state.countries.visibleCount;
 export const selectCountriesStatus = (state: RootState) =>
   state.countries.status;
 export const selectCountriesSearchStatus = (state: RootState) =>
@@ -201,6 +244,16 @@ export const selectFilteredCountries = createSelector(
     }
     return source.filter((country) => country.region === selectedRegion);
   },
+);
+
+export const selectVisibleCountries = createSelector(
+  [selectFilteredCountries, selectVisibleCount],
+  (filtered, visibleCount) => filtered.slice(0, visibleCount),
+);
+
+export const selectHasMoreCountries = createSelector(
+  [selectFilteredCountries, selectVisibleCount],
+  (filtered, visibleCount) => visibleCount < filtered.length,
 );
 
 export default countriesSlice.reducer;

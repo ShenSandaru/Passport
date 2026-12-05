@@ -1,4 +1,13 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, layout, radius, spacing, typography } from '../../../theme';
@@ -9,20 +18,26 @@ export interface CountryCardProps {
   isFavourite: boolean;
   onPress: () => void;
   onToggleFavourite: () => void;
+  style?: StyleProp<ViewStyle>;
 }
 
-export function CountryCard({
+export const CountryCard = memo(function CountryCard({
   country,
   isFavourite,
   onPress,
   onToggleFavourite,
+  style,
 }: CountryCardProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Open ${country.name} details`}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.cardPressed,
+        style,
+      ]}
     >
       <View style={styles.imageWrapper}>
         <Image
@@ -72,7 +87,7 @@ export function CountryCard({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
