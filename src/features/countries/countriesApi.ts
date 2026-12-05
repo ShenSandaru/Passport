@@ -1,50 +1,46 @@
 import type { Country, CountryImageSource } from '../../types/country';
 import { SAMPLE_COUNTRIES } from './data/sampleCountries';
 
-const REST_COUNTRIES_BASE_URL = 'https://restcountries.com/v3.1';
+/**
+ * REST Countries v3.1 (`restcountries.com/v3.1`) was deprecated by its host
+ * in favour of a paid/keyed v5 API. We use `apicountries.com` as a keyless,
+ * live REST Countries-compatible API supporting `/countries`, `/name/{name}`,
+ * and `/alpha/{code}`.
+ */
+const COUNTRIES_API_BASE_URL = 'https://www.apicountries.com';
 
-// REST Countries v3.1 /all accepts up to 10 comma-separated fields.
-const ALL_COUNTRIES_FIELDS = [
-  'cca3',
-  'name',
-  'flag',
-  'flags',
-  'capital',
-  'region',
-  'subregion',
-  'population',
-  'area',
-  'currencies',
-].join(',');
-
-export interface RestCountryName {
-  common?: string;
-  official?: string;
-}
-
-export interface RestCountryFlags {
+export interface ApiCountryFlags {
   png?: string;
   svg?: string;
   alt?: string;
 }
 
-export interface RestCountryCurrency {
+export interface ApiCountryCurrency {
+  code?: string;
   name?: string;
   symbol?: string;
 }
 
-export interface RestCountryApiItem {
+export interface ApiCountryLanguage {
+  name?: string;
+  nativeName?: string;
+}
+
+export interface ApiCountryItem {
+  alpha3Code?: string;
   cca3?: string;
-  name?: RestCountryName;
+  name?: string | { common?: string; official?: string };
+  nativeName?: string;
+  altSpellings?: string[];
   flag?: string;
-  flags?: RestCountryFlags;
-  capital?: string[];
+  flags?: ApiCountryFlags;
+  capital?: string | string[];
   region?: string;
   subregion?: string;
   population?: number;
   area?: number;
-  currencies?: Record<string, RestCountryCurrency>;
-  languages?: Record<string, string>;
+  currencies?: ApiCountryCurrency[] | Record<string, ApiCountryCurrency>;
+  languages?: ApiCountryLanguage[] | Record<string, string>;
   timezones?: string[];
   borders?: string[];
 }
@@ -89,10 +85,25 @@ function formatArea(area?: number): string {
 }
 
 function formatCurrencies(
-  currencies?: Record<string, RestCountryCurrency>,
+  currencies?: ApiCountryCurrency[] | Record<string, ApiCountryCurrency>,
 ): string {
   if (!currencies) {
     return 'Not available';
+  }
+
+  if (Array.isArray(currencies)) {
+    if (currencies.length === 0) {
+      return 'Not available';
+    }
+    return currencies
+      .map((item) => {
+        if (item.name && item.code) {
+          return `${item.name} · ${item.code}`;
+        }
+        return item.name ?? item.code ?? '';
+      })
+      .filter(Boolean)
+      .join(', ');
   }
 
   const entries = Object.entries(currencies);
@@ -105,9 +116,16 @@ function formatCurrencies(
     .join(', ');
 }
 
-function formatLanguages(languages?: Record<string, string>): string {
+function formatLanguages(
+  languages?: ApiCountryLanguage[] | Record<string, string>,
+): string {
   if (!languages) {
     return 'Not available';
+  }
+
+  if (Array.isArray(languages)) {
+    const names = languages.map((lang) => lang.name).filter(Boolean);
+    return names.length > 0 ? names.join(', ') : 'Not available';
   }
 
   const values = Object.values(languages).filter(Boolean);
@@ -126,6 +144,37 @@ function formatTimeZones(timezones?: string[]): string {
   return `${timezones[0]} (+${timezones.length - 1} more)`;
 }
 
+function extractNames(item: ApiCountryItem): {
+  common: string;
+  official: string;
+} {
+  if (typeof item.name === 'string') {
+    const common = item.name.trim();
+    const official =
+      item.altSpellings?.find(
+        (spelling) =>
+          spelling.length > common.length &&
+          /[A-Za-z]/.test(spelling) &&
+          spelling.includes(' '),
+      ) ?? common;
+    return { common, official };
+  }
+
+  const common = item.name?.common?.trim() ?? '';
+  const official = item.name?.official?.trim() ?? common;
+  return { common, official };
+}
+
+function extractCapital(capital?: string | string[]): string {
+  if (typeof capital === 'string') {
+    return capital.trim();
+  }
+  if (Array.isArray(capital) && capital.length > 0) {
+    return capital[0]?.trim() ?? '';
+  }
+  return '';
+}
+
 function buildDefaultAbout(
   name: string,
   capital: string,
@@ -139,24 +188,27 @@ function buildDefaultAbout(
   return `${name} is a destination located in ${location}.`;
 }
 
-export function mapRestCountryToCountry(item: RestCountryApiItem): Country {
-  const id = item.cca3 ?? item.name?.common ?? 'UNKNOWN';
+export function mapApiCountryToCountry(item: ApiCountryItem): Country {
+  const extractedNames = extractNames(item);
+  const id = item.alpha3Code ?? item.cca3 ?? (extractedNames.common || 'UNKNOWN');
   const curated = CURATED_BY_CODE.get(id);
 
-  const name = item.name?.common?.trim() || curated?.name || 'Unknown country';
+  const name = extractedNames.common || curated?.name || 'Unknown country';
   const officialName =
-    item.name?.official?.trim() || curated?.officialName || name;
+    curated?.officialName || extractedNames.official || name;
   const flag = item.flag || curated?.flag || '🏳️';
-  const capital = item.capital?.[0]?.trim() || curated?.capital || 'Not available';
+  const capital =
+    extractCapital(item.capital) || curated?.capital || 'Not available';
   const region = item.region?.trim() || curated?.region || 'Other';
   const subregion =
     item.subregion?.trim() || curated?.subregion || region || 'Not available';
 
   const flagImageUrl = item.flags?.png;
   const image: CountryImageSource =
-    curated?.image ?? (flagImageUrl ? { uri: flagImageUrl } : FALLBACK_HERO_IMAGE);
+    curated?.image ??
+    (flagImageUrl ? { uri: flagImageUrl } : FALLBACK_HERO_IMAGE);
 
-  const currencies = item.currencies
+  const currency = item.currencies
     ? formatCurrencies(item.currencies)
     : curated?.currency ?? 'Not available';
 
@@ -189,7 +241,7 @@ export function mapRestCountryToCountry(item: RestCountryApiItem): Country {
     subregion,
     population: formatPopulation(item.population),
     area: formatArea(item.area),
-    currency: currencies,
+    currency,
     languages,
     timeZone,
     about,
@@ -218,15 +270,13 @@ function sortCountries(countries: Country[]): Country[] {
 }
 
 /**
- * Fetches all countries from REST Countries API v3.1 (`GET /v3.1/all`).
+ * Fetches all countries (`GET /countries`).
  */
 export async function fetchAllCountries(): Promise<Country[]> {
   let response: Response;
 
   try {
-    response = await fetch(
-      `${REST_COUNTRIES_BASE_URL}/all?fields=${ALL_COUNTRIES_FIELDS}`,
-    );
+    response = await fetch(`${COUNTRIES_API_BASE_URL}/countries`);
   } catch {
     throw new CountriesApiError(
       'We couldn’t load your destinations. Please check your internet connection.',
@@ -242,16 +292,18 @@ export async function fetchAllCountries(): Promise<Country[]> {
     );
   }
 
-  const rawData = (await response.json()) as RestCountryApiItem[];
-  const mapped = Array.isArray(rawData)
-    ? rawData.map(mapRestCountryToCountry)
-    : [];
+  const rawData = (await response.json()) as ApiCountryItem[];
+  if (!Array.isArray(rawData)) {
+    throw new CountriesApiError(
+      'Unexpected response from the countries service. Please try again.',
+    );
+  }
 
-  return sortCountries(mapped);
+  return sortCountries(rawData.map(mapApiCountryToCountry));
 }
 
 /**
- * Searches countries by name (`GET /v3.1/name/{name}`).
+ * Searches countries by name (`GET /name/{name}`).
  * Returns an empty array when the API responds with 404 (no matches).
  */
 export async function searchCountriesByName(name: string): Promise<Country[]> {
@@ -264,7 +316,7 @@ export async function searchCountriesByName(name: string): Promise<Country[]> {
 
   try {
     response = await fetch(
-      `${REST_COUNTRIES_BASE_URL}/name/${encodeURIComponent(query)}`,
+      `${COUNTRIES_API_BASE_URL}/name/${encodeURIComponent(query)}`,
     );
   } catch {
     throw new CountriesApiError(
@@ -285,24 +337,24 @@ export async function searchCountriesByName(name: string): Promise<Country[]> {
     );
   }
 
-  const rawData = (await response.json()) as RestCountryApiItem[];
-  const mapped = Array.isArray(rawData)
-    ? rawData.map(mapRestCountryToCountry)
-    : [];
+  const rawData = (await response.json()) as ApiCountryItem[];
+  if (!Array.isArray(rawData)) {
+    return [];
+  }
 
-  return sortCountries(mapped);
+  return sortCountries(rawData.map(mapApiCountryToCountry));
 }
 
 /**
  * Fetches full details for a single country by ISO alpha-3 code
- * (`GET /v3.1/alpha/{code}`), including languages, timezones, and borders.
+ * (`GET /alpha/{code}`).
  */
 export async function fetchCountryByCode(code: string): Promise<Country> {
   let response: Response;
 
   try {
     response = await fetch(
-      `${REST_COUNTRIES_BASE_URL}/alpha/${encodeURIComponent(code)}`,
+      `${COUNTRIES_API_BASE_URL}/alpha/${encodeURIComponent(code)}`,
     );
   } catch {
     throw new CountriesApiError(
@@ -319,14 +371,12 @@ export async function fetchCountryByCode(code: string): Promise<Country> {
     );
   }
 
-  const rawData = (await response.json()) as
-    | RestCountryApiItem[]
-    | RestCountryApiItem;
-
+  const rawData = (await response.json()) as ApiCountryItem[] | ApiCountryItem;
   const item = Array.isArray(rawData) ? rawData[0] : rawData;
-  if (!item) {
+
+  if (!item || typeof item !== 'object') {
     throw new CountriesApiError('Country details were not found.', 404);
   }
 
-  return mapRestCountryToCountry(item);
+  return mapApiCountryToCountry(item);
 }

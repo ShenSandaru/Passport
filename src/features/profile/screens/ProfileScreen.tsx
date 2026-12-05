@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppCard, ScreenContainer } from '../../../components';
 import { colors, fontFamilies, radius, spacing, typography } from '../../../theme';
-import { logout, selectAuthUser } from '../../auth/authSlice';
+import { logoutThunk, selectAuthUser } from '../../auth/authSlice';
 import { SAMPLE_PROFILE } from '../../countries/data/sampleCountries';
 import {
   selectFavouriteCount,
@@ -114,7 +114,7 @@ export function ProfileScreen() {
       <AppButton
         title="Log out"
         variant="secondary"
-        onPress={() => dispatch(logout())}
+        onPress={() => void dispatch(logoutThunk())}
       />
     </ScreenContainer>
   );

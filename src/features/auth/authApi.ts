@@ -109,9 +109,16 @@ export async function loginUser({
 
 /**
  * Retrieves the currently authenticated user using a Bearer access token
- * (`GET /auth/me`).
+ * (`GET /auth/me`). Uses a request timeout so startup session restoration
+ * never blocks indefinitely if the API is unreachable.
  */
-export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
+export async function getCurrentUser(
+  accessToken: string,
+  timeoutMs = 8000,
+): Promise<AuthUser> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   let response: Response;
 
   try {
@@ -120,6 +127,7 @@ export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
+      signal: controller.signal,
     });
   } catch {
     throw new AuthApiError(
@@ -127,6 +135,8 @@ export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
       undefined,
       true,
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   if (!response.ok) {

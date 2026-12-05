@@ -1,10 +1,12 @@
 import {
+  createAsyncThunk,
   createSelector,
   createSlice,
   type PayloadAction,
 } from '@reduxjs/toolkit';
 
 import type { RootState } from '../../app/store';
+import { loadFavouriteIds } from '../../storage/favouritesStorage';
 import type { Country } from '../../types/country';
 import {
   INITIAL_FAVOURITE_IDS,
@@ -13,11 +15,30 @@ import {
 
 export interface FavouritesState {
   ids: string[];
+  isHydrated: boolean;
 }
 
 const initialState: FavouritesState = {
   ids: INITIAL_FAVOURITE_IDS,
+  isHydrated: false,
 };
+
+/**
+ * Restores persisted favourite country codes from AsyncStorage once on startup.
+ * Preserves an explicitly emptied wishlist (`[]`), while keeping default
+ * starter favourites only if nothing has ever been stored yet (`null`).
+ */
+export const hydrateFavouritesThunk = createAsyncThunk<
+  string[] | null,
+  void,
+  { state: RootState }
+>(
+  'favourites/hydrate',
+  async () => loadFavouriteIds(),
+  {
+    condition: (_, { getState }) => !getState().favourites.isHydrated,
+  },
+);
 
 const favouritesSlice = createSlice({
   name: 'favourites',
@@ -40,12 +61,26 @@ const favouritesSlice = createSlice({
       }
     },
   },
+  extraReducers: (builder) => {
+    builder
+      .addCase(hydrateFavouritesThunk.fulfilled, (state, action) => {
+        state.isHydrated = true;
+        if (action.payload !== null) {
+          state.ids = action.payload;
+        }
+      })
+      .addCase(hydrateFavouritesThunk.rejected, (state) => {
+        state.isHydrated = true;
+      });
+  },
 });
 
 export const { addFavourite, removeFavourite, toggleFavourite } =
   favouritesSlice.actions;
 
 export const selectFavouriteIds = (state: RootState) => state.favourites.ids;
+export const selectFavouritesHydrated = (state: RootState) =>
+  state.favourites.isHydrated;
 
 export const selectIsFavourite = (
   state: RootState,

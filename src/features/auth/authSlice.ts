@@ -2,6 +2,11 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import type { RootState } from '../../app/store';
 import {
+  deleteAccessToken,
+  getAccessToken,
+  saveAccessToken,
+} from '../../storage/secureStorage';
+import {
   AuthApiError,
   getCurrentUser,
   loginUser,
@@ -18,6 +23,8 @@ export interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  isRestoring: boolean;
+  hasAttemptedRestore: boolean;
   status: RequestStatus;
   error: string | null;
   registerStatus: RequestStatus;
@@ -29,6 +36,8 @@ const initialState: AuthState = {
   user: null,
   accessToken: null,
   isAuthenticated: false,
+  isRestoring: true,
+  hasAttemptedRestore: false,
   status: 'idle',
   error: null,
   registerStatus: 'idle',
@@ -44,6 +53,7 @@ export const loginThunk = createAsyncThunk<
   try {
     const loginData = await loginUser(credentials);
     const currentUser = await getCurrentUser(loginData.accessToken);
+    await saveAccessToken(loginData.accessToken);
     return {
       user: currentUser,
       accessToken: loginData.accessToken,
@@ -56,6 +66,50 @@ export const loginThunk = createAsyncThunk<
       'Something went wrong while signing in. Please try again.',
     );
   }
+});
+
+/**
+ * Restores a persisted authentication session once on app startup:
+ * - Reads the stored access token from SecureStore.
+ * - Validates it against DummyJSON `/auth/me`.
+ * - Clears the stored token if invalid/expired (401/403).
+ * - Falls back safely to Login without hanging if the API is unreachable.
+ */
+export const restoreSessionThunk = createAsyncThunk<
+  { user: AuthUser; accessToken: string } | null,
+  void,
+  { state: RootState }
+>(
+  'auth/restoreSession',
+  async () => {
+    const storedToken = await getAccessToken();
+    if (!storedToken) {
+      return null;
+    }
+
+    try {
+      const currentUser = await getCurrentUser(storedToken);
+      return {
+        user: currentUser,
+        accessToken: storedToken,
+      };
+    } catch (error) {
+      if (
+        error instanceof AuthApiError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        await deleteAccessToken();
+      }
+      return null;
+    }
+  },
+  {
+    condition: (_, { getState }) => !getState().auth.hasAttemptedRestore,
+  },
+);
+
+export const logoutThunk = createAsyncThunk('auth/logout', async () => {
+  await deleteAccessToken();
 });
 
 export const registerThunk = createAsyncThunk<
@@ -95,6 +149,29 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(restoreSessionThunk.pending, (state) => {
+        state.isRestoring = true;
+        state.hasAttemptedRestore = true;
+      })
+      .addCase(restoreSessionThunk.fulfilled, (state, action) => {
+        state.isRestoring = false;
+        if (action.payload) {
+          state.user = action.payload.user;
+          state.accessToken = action.payload.accessToken;
+          state.isAuthenticated = true;
+          state.status = 'succeeded';
+        } else {
+          state.user = null;
+          state.accessToken = null;
+          state.isAuthenticated = false;
+        }
+      })
+      .addCase(restoreSessionThunk.rejected, (state) => {
+        state.isRestoring = false;
+        state.user = null;
+        state.accessToken = null;
+        state.isAuthenticated = false;
+      })
       .addCase(loginThunk.pending, (state) => {
         state.status = 'loading';
         state.error = null;
@@ -104,12 +181,20 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.accessToken = action.payload.accessToken;
         state.isAuthenticated = true;
+        state.isRestoring = false;
         state.error = null;
       })
       .addCase(loginThunk.rejected, (state, action) => {
         state.status = 'failed';
         state.error =
           action.payload ?? 'Sign in failed. Please check your details.';
+      })
+      .addCase(logoutThunk.fulfilled, (state) => {
+        state.user = null;
+        state.accessToken = null;
+        state.isAuthenticated = false;
+        state.status = 'idle';
+        state.error = null;
       })
       .addCase(registerThunk.pending, (state) => {
         state.registerStatus = 'loading';
@@ -135,6 +220,8 @@ export const selectAuthUser = (state: RootState) => state.auth.user;
 export const selectAccessToken = (state: RootState) => state.auth.accessToken;
 export const selectIsAuthenticated = (state: RootState) =>
   state.auth.isAuthenticated;
+export const selectIsRestoringSession = (state: RootState) =>
+  state.auth.isRestoring;
 export const selectAuthStatus = (state: RootState) => state.auth.status;
 export const selectAuthError = (state: RootState) => state.auth.error;
 export const selectRegisterStatus = (state: RootState) =>
