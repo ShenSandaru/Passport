@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   Image,
   Pressable,
@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import {
   AppButton,
   AppCard,
@@ -25,10 +26,19 @@ import {
   spacing,
   typography,
 } from '../../../theme';
-import type { Country } from '../../../types/country';
+import {
+  selectIsFavourite,
+  toggleFavourite,
+} from '../../favourites/favouritesSlice';
 import { EmptyState } from '../components/EmptyState';
-import { CountriesApiError, fetchCountryByCode } from '../countriesApi';
-import { useMockFavourites } from '../data/MockFavouritesContext';
+import {
+  fetchCountryDetailsThunk,
+  selectAllCountries,
+  selectCountryDetailsById,
+  selectCountryDetailsError,
+  selectCountryDetailsStatus,
+  selectHasFullCountryDetails,
+} from '../countriesSlice';
 
 type CountryDetailsScreenProps = NativeStackScreenProps<
   MainStackParamList,
@@ -53,68 +63,41 @@ export function CountryDetailsScreen({
   navigation,
   route,
 }: CountryDetailsScreenProps) {
-  const { countryId, country: initialCountry } = route.params;
-  const { countries, isFavourite, toggleFavourite } = useMockFavourites();
+  const { countryId, country: routeCountry } = route.params;
+  const dispatch = useAppDispatch();
 
-  const cachedCountry = useMemo(
-    () => initialCountry ?? countries.find((item) => item.id === countryId),
-    [initialCountry, countries, countryId],
+  const storeCountry = useAppSelector((state) =>
+    selectCountryDetailsById(state, countryId),
   );
+  const hasFullDetails = useAppSelector((state) =>
+    selectHasFullCountryDetails(state, countryId),
+  );
+  const detailsStatus = useAppSelector(selectCountryDetailsStatus);
+  const detailsError = useAppSelector(selectCountryDetailsError);
+  const allCountries = useAppSelector(selectAllCountries);
+  const saved = useAppSelector((state) => selectIsFavourite(state, countryId));
 
-  const [country, setCountry] = useState<Country | null>(cachedCountry ?? null);
-  const [isLoading, setIsLoading] = useState(!cachedCountry);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const country = storeCountry ?? routeCountry ?? null;
 
   useEffect(() => {
-    let isCancelled = false;
-
-    fetchCountryByCode(countryId)
-      .then((fullCountry) => {
-        if (!isCancelled) {
-          setCountry(fullCountry);
-          setErrorMessage(null);
-        }
-      })
-      .catch((error: unknown) => {
-        if (!isCancelled && !cachedCountry) {
-          if (error instanceof CountriesApiError) {
-            setErrorMessage(error.message);
-          } else {
-            setErrorMessage('Unable to load country details.');
-          }
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [countryId, cachedCountry, reloadKey]);
-
-  const handleRetry = () => {
-    setErrorMessage(null);
-    setIsLoading(true);
-    setReloadKey((prev) => prev + 1);
-  };
+    if (!hasFullDetails) {
+      void dispatch(fetchCountryDetailsThunk(countryId));
+    }
+  }, [dispatch, countryId, hasFullDetails]);
 
   const borderLabels = useMemo(() => {
     if (!country) {
       return [];
     }
 
-    const byCode = new Map(countries.map((item) => [item.id, item]));
+    const byCode = new Map(allCountries.map((item) => [item.id, item]));
     return country.borders.map((code) => {
       const match = byCode.get(code);
       return match ? `${match.flag}  ${match.name}` : code;
     });
-  }, [country, countries]);
+  }, [country, allCountries]);
 
-  if (isLoading && !country) {
+  if (detailsStatus === 'loading' && !country) {
     return (
       <ScreenContainer padded={false} edges={['top', 'bottom', 'left', 'right']}>
         <LoadingIndicator fullScreen message="Loading country details..." />
@@ -127,15 +110,13 @@ export function CountryDetailsScreen({
       <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
         <EmptyState
           title="A little detour"
-          subtitle={errorMessage ?? 'We couldn’t load this destination.'}
+          subtitle={detailsError ?? 'We couldn’t load this destination.'}
           actionLabel="Retry"
-          onAction={handleRetry}
+          onAction={() => void dispatch(fetchCountryDetailsThunk(countryId))}
         />
       </ScreenContainer>
     );
   }
-
-  const saved = isFavourite(country.id);
 
   return (
     <ScreenContainer padded={false} edges={['top', 'bottom', 'left', 'right']}>
@@ -167,7 +148,7 @@ export function CountryDetailsScreen({
             </Pressable>
 
             <Pressable
-              onPress={() => toggleFavourite(country.id)}
+              onPress={() => dispatch(toggleFavourite(country.id))}
               accessibilityRole="button"
               accessibilityLabel={
                 saved ? 'Remove from favourites' : 'Save to favourites'
@@ -277,7 +258,7 @@ export function CountryDetailsScreen({
         <AppButton
           title={saved ? 'Saved to Favourites' : 'Save to Favourites'}
           iconName={saved ? 'heart' : 'heart-outline'}
-          onPress={() => toggleFavourite(country.id)}
+          onPress={() => dispatch(toggleFavourite(country.id))}
         />
       </View>
     </ScreenContainer>

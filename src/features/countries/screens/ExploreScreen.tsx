@@ -12,6 +12,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import {
   AppButton,
   AppInput,
@@ -30,20 +31,29 @@ import {
   spacing,
   typography,
 } from '../../../theme';
+import { REGION_FILTERS, type Country } from '../../../types/country';
+import { selectAuthUser } from '../../auth/authSlice';
 import {
-  REGION_FILTERS,
-  type Country,
-  type RegionFilter,
-} from '../../../types/country';
+  selectFavouriteIds,
+  toggleFavourite,
+} from '../../favourites/favouritesSlice';
 import { CountryCard } from '../components/CountryCard';
 import { EmptyState } from '../components/EmptyState';
 import { RegionFilterChip } from '../components/RegionFilterChip';
 import {
-  CountriesApiError,
-  fetchAllCountries,
-  searchCountriesByName,
-} from '../countriesApi';
-import { useMockFavourites } from '../data/MockFavouritesContext';
+  clearSearchAndFilters,
+  fetchCountriesThunk,
+  searchCountriesThunk,
+  selectAllCountries,
+  selectCountriesError,
+  selectCountriesSearchStatus,
+  selectCountriesStatus,
+  selectFilteredCountries,
+  selectSearchQuery,
+  selectSelectedRegion,
+  setSearchQuery,
+  setSelectedRegion,
+} from '../countriesSlice';
 import { SAMPLE_COUNTRIES, SAMPLE_PROFILE } from '../data/sampleCountries';
 
 type ExploreScreenProps = CompositeScreenProps<
@@ -63,48 +73,25 @@ function chunkIntoPairs(items: Country[]): Country[][] {
 }
 
 export function ExploreScreen({ navigation }: ExploreScreenProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRegion, setSelectedRegion] = useState<RegionFilter>('All');
-  const [allCountries, setAllCountries] = useState<Country[]>([]);
-  const [searchResults, setSearchResults] = useState<Country[] | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSearching, setIsSearching] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const dispatch = useAppDispatch();
 
-  const { isFavourite, toggleFavourite, setCountries } = useMockFavourites();
+  const authUser = useAppSelector(selectAuthUser);
+  const allCountries = useAppSelector(selectAllCountries);
+  const filteredCountries = useAppSelector(selectFilteredCountries);
+  const searchQuery = useAppSelector(selectSearchQuery);
+  const selectedRegion = useAppSelector(selectSelectedRegion);
+  const status = useAppSelector(selectCountriesStatus);
+  const searchStatus = useAppSelector(selectCountriesSearchStatus);
+  const errorMessage = useAppSelector(selectCountriesError);
+  const favouriteIds = useAppSelector(selectFavouriteIds);
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
-    let isCancelled = false;
-
-    fetchAllCountries()
-      .then((data) => {
-        if (!isCancelled) {
-          setAllCountries(data);
-          setCountries(data);
-          setErrorMessage(null);
-        }
-      })
-      .catch((error: unknown) => {
-        if (!isCancelled) {
-          if (error instanceof CountriesApiError) {
-            setErrorMessage(error.message);
-          } else {
-            setErrorMessage('We couldn’t load your destinations.');
-          }
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [setCountries, reloadKey]);
+    if (status === 'idle') {
+      void dispatch(fetchCountriesThunk());
+    }
+  }, [dispatch, status]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -112,62 +99,15 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
       return;
     }
 
-    let isActive = true;
-    const timeoutId = setTimeout(async () => {
-      setIsSearching(true);
-      setErrorMessage(null);
-      try {
-        const results = await searchCountriesByName(trimmed);
-        if (isActive) {
-          setSearchResults(results);
-          setVisibleCount(PAGE_SIZE);
-        }
-      } catch (error) {
-        if (isActive) {
-          if (error instanceof CountriesApiError) {
-            setErrorMessage(error.message);
-          } else {
-            setErrorMessage('Unable to search countries right now.');
-          }
-        }
-      } finally {
-        if (isActive) {
-          setIsSearching(false);
-        }
-      }
+    const timeoutId = setTimeout(() => {
+      void dispatch(searchCountriesThunk(trimmed));
+      setVisibleCount(PAGE_SIZE);
     }, 350);
 
     return () => {
-      isActive = false;
       clearTimeout(timeoutId);
     };
-  }, [searchQuery, reloadKey]);
-
-  const handleSearchChange = (text: string) => {
-    setSearchQuery(text);
-    if (!text.trim()) {
-      setSearchResults(null);
-      setIsSearching(false);
-      setErrorMessage(null);
-    }
-  };
-
-  const handleRetry = () => {
-    setErrorMessage(null);
-    if (!searchQuery.trim()) {
-      setIsLoading(true);
-    }
-    setReloadKey((prev) => prev + 1);
-  };
-
-  const sourceList = searchResults ?? allCountries;
-
-  const filteredCountries = useMemo(() => {
-    if (selectedRegion === 'All') {
-      return sourceList;
-    }
-    return sourceList.filter((country) => country.region === selectedRegion);
-  }, [sourceList, selectedRegion]);
+  }, [dispatch, searchQuery]);
 
   const visibleCountries = useMemo(
     () => filteredCountries.slice(0, visibleCount),
@@ -188,10 +128,23 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     [allCountries],
   );
 
+  const avatarSource = authUser?.image
+    ? { uri: authUser.image }
+    : SAMPLE_PROFILE.avatar;
+
+  const greetingName = authUser?.firstName || 'Explorer';
+  const isLoading = status === 'loading' || searchStatus === 'loading';
+
+  const handleRetry = () => {
+    if (searchQuery.trim()) {
+      void dispatch(searchCountriesThunk(searchQuery.trim()));
+    } else {
+      void dispatch(fetchCountriesThunk());
+    }
+  };
+
   const handleClearSearch = () => {
-    setSearchQuery('');
-    setSelectedRegion('All');
-    setSearchResults(null);
+    dispatch(clearSearchAndFilters());
     setVisibleCount(PAGE_SIZE);
   };
 
@@ -215,14 +168,16 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
             style={styles.avatarButton}
           >
             <Image
-              source={SAMPLE_PROFILE.avatar}
+              source={avatarSource}
               style={styles.avatarImage}
               resizeMode="cover"
             />
           </Pressable>
         </View>
 
-        <Text style={styles.greetingTitle}>Good morning, Explorer</Text>
+        <Text style={styles.greetingTitle}>
+          {`Good morning, ${greetingName}`}
+        </Text>
         <Text style={styles.greetingSubtitle}>
           Where will curiosity take you today?
         </Text>
@@ -230,12 +185,12 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
 
       <AppInput
         value={searchQuery}
-        onChangeText={handleSearchChange}
+        onChangeText={(text) => dispatch(setSearchQuery(text))}
         placeholder="Search countries..."
         leftIcon="search-outline"
         rightIcon={searchQuery ? 'close-circle-outline' : 'arrow-forward'}
         onRightIconPress={
-          searchQuery ? () => handleSearchChange('') : undefined
+          searchQuery ? () => dispatch(setSearchQuery('')) : undefined
         }
         returnKeyType="search"
       />
@@ -283,7 +238,7 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
             label={region}
             selected={selectedRegion === region}
             onPress={() => {
-              setSelectedRegion(region);
+              dispatch(setSelectedRegion(region));
               setVisibleCount(PAGE_SIZE);
             }}
           />
@@ -295,7 +250,7 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
         <Text style={styles.sectionSubtitle}>Find your next destination.</Text>
       </View>
 
-      {isLoading || isSearching ? (
+      {isLoading ? (
         <LoadingIndicator message="Discovering more countries..." />
       ) : errorMessage ? (
         <EmptyState
@@ -320,14 +275,16 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
                   <CountryCard
                     key={country.id}
                     country={country}
-                    isFavourite={isFavourite(country.id)}
+                    isFavourite={favouriteIds.includes(country.id)}
                     onPress={() =>
                       navigation.navigate('CountryDetails', {
                         countryId: country.id,
                         country,
                       })
                     }
-                    onToggleFavourite={() => toggleFavourite(country.id)}
+                    onToggleFavourite={() =>
+                      dispatch(toggleFavourite(country.id))
+                    }
                   />
                 ))}
                 {row.length === 1 ? <View style={styles.gridSpacer} /> : null}

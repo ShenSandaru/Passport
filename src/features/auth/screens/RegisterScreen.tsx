@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppInput, ScreenContainer } from '../../../components';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
 import {
@@ -12,7 +13,13 @@ import {
   spacing,
   typography,
 } from '../../../theme';
-import { AuthApiError, registerUser } from '../authApi';
+import {
+  clearRegisterState,
+  registerThunk,
+  selectRegisterError,
+  selectRegisterMessage,
+  selectRegisterStatus,
+} from '../authSlice';
 import { PassportWordmark } from '../components/PassportWordmark';
 
 type RegisterScreenProps = NativeStackScreenProps<
@@ -32,15 +39,24 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
+  const dispatch = useAppDispatch();
+  const registerStatus = useAppSelector(selectRegisterStatus);
+  const apiError = useAppSelector(selectRegisterError);
+  const successMessage = useAppSelector(selectRegisterMessage);
+  const isSubmitting = registerStatus === 'loading';
+
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<RegisterFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dispatch(clearRegisterState());
+    };
+  }, [dispatch]);
 
   const clearFieldError = (field: keyof RegisterFormErrors) => {
     if (errors[field]) {
@@ -75,10 +91,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleCreateAccount = async () => {
-    setApiError(null);
-    setSuccessMessage(null);
-
+  const handleCreateAccount = () => {
     if (!validate()) {
       return;
     }
@@ -87,27 +100,15 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
     const firstName = nameParts[0] ?? '';
     const lastName = nameParts.slice(1).join(' ');
 
-    setIsSubmitting(true);
-    try {
-      const created = await registerUser({
+    void dispatch(
+      registerThunk({
         firstName,
         lastName,
         username,
         email,
         password,
-      });
-      setSuccessMessage(
-        `Account created for ${created.firstName} (@${created.username}). Note: DummyJSON simulates registration and does not persist new accounts.`,
-      );
-    } catch (error) {
-      if (error instanceof AuthApiError) {
-        setApiError(error.message);
-      } else {
-        setApiError('Registration failed. Please try again.');
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
+      }),
+    );
   };
 
   return (

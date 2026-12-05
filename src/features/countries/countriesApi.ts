@@ -1,6 +1,4 @@
-import type { ImageSourcePropType } from 'react-native';
-
-import type { Country } from '../../types/country';
+import type { Country, CountryImageSource } from '../../types/country';
 import { SAMPLE_COUNTRIES } from './data/sampleCountries';
 
 const REST_COUNTRIES_BASE_URL = 'https://restcountries.com/v3.1';
@@ -71,7 +69,7 @@ const CURATED_ORDER = new Map(
   SAMPLE_COUNTRIES.map((country, index) => [country.id, index]),
 );
 
-const FALLBACK_HERO_IMAGE: ImageSourcePropType = SAMPLE_COUNTRIES[0].image;
+const FALLBACK_HERO_IMAGE: CountryImageSource = SAMPLE_COUNTRIES[0].image;
 
 function formatPopulation(population?: number): string {
   if (typeof population !== 'number' || Number.isNaN(population)) {
@@ -155,7 +153,7 @@ export function mapRestCountryToCountry(item: RestCountryApiItem): Country {
     item.subregion?.trim() || curated?.subregion || region || 'Not available';
 
   const flagImageUrl = item.flags?.png;
-  const image: ImageSourcePropType =
+  const image: CountryImageSource =
     curated?.image ?? (flagImageUrl ? { uri: flagImageUrl } : FALLBACK_HERO_IMAGE);
 
   const currencies = item.currencies

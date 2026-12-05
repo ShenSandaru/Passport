@@ -1,4 +1,4 @@
-import type { ImageSourcePropType } from 'react-native';
+export type CountryImageSource = number | { uri: string };
 
 export type RegionName =
   | 'Africa'
@@ -47,5 +47,5 @@ export interface Country {
   about: string;
   borders: string[];
   nearbyCountries?: NearbyCountry[];
-  image: ImageSourcePropType;
+  image: CountryImageSource;
 }

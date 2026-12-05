@@ -4,6 +4,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { ScreenContainer } from '../../../components';
 import type {
   MainStackParamList,
@@ -13,7 +14,12 @@ import { colors, fontFamilies, spacing, typography } from '../../../theme';
 import type { Country } from '../../../types/country';
 import { CountryCard } from '../../countries/components/CountryCard';
 import { EmptyState } from '../../countries/components/EmptyState';
-import { useMockFavourites } from '../../countries/data/MockFavouritesContext';
+import {
+  selectFavouriteCount,
+  selectFavouriteCountries,
+  selectFavouriteRegionsCount,
+  toggleFavourite,
+} from '../favouritesSlice';
 
 type FavouritesScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Favourites'>,
@@ -29,17 +35,10 @@ function chunkIntoPairs(items: Country[]): Country[][] {
 }
 
 export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
-  const { countries, favouriteIds, toggleFavourite } = useMockFavourites();
-
-  const savedCountries = useMemo(
-    () => countries.filter((country) => favouriteIds.includes(country.id)),
-    [countries, favouriteIds],
-  );
-
-  const regionCount = useMemo(
-    () => new Set(savedCountries.map((country) => country.region)).size,
-    [savedCountries],
-  );
+  const dispatch = useAppDispatch();
+  const savedCountries = useAppSelector(selectFavouriteCountries);
+  const savedCount = useAppSelector(selectFavouriteCount);
+  const regionCount = useAppSelector(selectFavouriteRegionsCount);
 
   const countryRows = useMemo(
     () => chunkIntoPairs(savedCountries),
@@ -58,7 +57,7 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
         <Text style={styles.subtitle}>The places you want to explore.</Text>
       </View>
 
-      {savedCountries.length === 0 ? (
+      {savedCount === 0 ? (
         <EmptyState
           title="Your journey starts here"
           subtitle="Save the countries you dream of visiting."
@@ -69,8 +68,8 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
         <>
           <View style={styles.countRow}>
             <Text style={styles.countText}>
-              {`${savedCountries.length} saved ${
-                savedCountries.length === 1 ? 'country' : 'countries'
+              {`${savedCount} saved ${
+                savedCount === 1 ? 'country' : 'countries'
               }`}
             </Text>
             <Text style={styles.regionsText}>
@@ -94,7 +93,9 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
                         country,
                       })
                     }
-                    onToggleFavourite={() => toggleFavourite(country.id)}
+                    onToggleFavourite={() =>
+                      dispatch(toggleFavourite(country.id))
+                    }
                   />
                 ))}
                 {row.length === 1 ? <View style={styles.gridSpacer} /> : null}

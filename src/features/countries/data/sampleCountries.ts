@@ -1,4 +1,4 @@
-import type { ImageSourcePropType } from 'react-native';
+import type { CountryImageSource } from '../../../types/country';
 
 export type RegionName = 'Africa' | 'Americas' | 'Asia' | 'Europe' | 'Oceania';
 export type RegionFilter = 'All' | RegionName;
@@ -33,7 +33,7 @@ export interface SampleCountry {
   about: string;
   borders: string[];
   nearbyCountries?: NearbyCountry[];
-  image: ImageSourcePropType;
+  image: CountryImageSource;
 }
 
 export const SAMPLE_COUNTRIES: SampleCountry[] = [
@@ -166,6 +166,6 @@ export const SAMPLE_PROFILE = {
   name: 'Alex Morgan',
   handle: '@alex.explores',
   email: 'alex.morgan@passport.travel',
-  avatar: require('../../../../assets/images/avatar.png') as ImageSourcePropType,
+  avatar: require('../../../../assets/images/avatar.png') as CountryImageSource,
   appVersion: '1.0.0',
 } as const;

@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { MockFavouritesProvider } from '../features/countries/data/MockFavouritesContext';
 import { CountryDetailsScreen } from '../features/countries/screens/CountryDetailsScreen';
 import { ExploreScreen } from '../features/countries/screens/ExploreScreen';
 import { FavouritesScreen } from '../features/favourites/screens/FavouritesScreen';
@@ -56,20 +55,18 @@ function MainTabNavigator() {
 
 export function MainNavigator() {
   return (
-    <MockFavouritesProvider>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.ivory },
-        }}
-      >
-        <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-        <Stack.Screen
-          name="CountryDetails"
-          component={CountryDetailsScreen}
-        />
-      </Stack.Navigator>
-    </MockFavouritesProvider>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.ivory },
+      }}
+    >
+      <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+      <Stack.Screen
+        name="CountryDetails"
+        component={CountryDetailsScreen}
+      />
+    </Stack.Navigator>
   );
 }
 

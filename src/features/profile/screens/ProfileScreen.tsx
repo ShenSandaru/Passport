@@ -1,27 +1,40 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppCard, ScreenContainer } from '../../../components';
 import { colors, fontFamilies, radius, spacing, typography } from '../../../theme';
-import { useMockFavourites } from '../../countries/data/MockFavouritesContext';
+import { logout, selectAuthUser } from '../../auth/authSlice';
 import { SAMPLE_PROFILE } from '../../countries/data/sampleCountries';
+import {
+  selectFavouriteCount,
+  selectFavouriteRegionsCount,
+} from '../../favourites/favouritesSlice';
 
 export function ProfileScreen() {
+  const dispatch = useAppDispatch();
+  const authUser = useAppSelector(selectAuthUser);
+  const savedCount = useAppSelector(selectFavouriteCount);
+  const regionsExplored = useAppSelector(selectFavouriteRegionsCount);
+
   const [themePreference, setThemePreference] = useState<'Light' | 'Dark'>(
     'Light',
   );
-  const { countries, favouriteIds } = useMockFavourites();
 
-  const savedCountries = useMemo(
-    () => countries.filter((country) => favouriteIds.includes(country.id)),
-    [countries, favouriteIds],
-  );
+  const displayName = authUser
+    ? `${authUser.firstName} ${authUser.lastName}`.trim() || authUser.username
+    : SAMPLE_PROFILE.name;
 
-  const regionsExplored = useMemo(
-    () => new Set(savedCountries.map((country) => country.region)).size,
-    [savedCountries],
-  );
+  const displayHandle = authUser
+    ? `@${authUser.username}`
+    : SAMPLE_PROFILE.handle;
+
+  const displayEmail = authUser?.email || SAMPLE_PROFILE.email;
+
+  const avatarSource = authUser?.image
+    ? { uri: authUser.image }
+    : SAMPLE_PROFILE.avatar;
 
   const handleToggleTheme = () => {
     setThemePreference((prev) => (prev === 'Light' ? 'Dark' : 'Light'));
@@ -40,19 +53,19 @@ export function ProfileScreen() {
 
       <View style={styles.identity}>
         <Image
-          source={SAMPLE_PROFILE.avatar}
+          source={avatarSource}
           style={styles.avatar}
           resizeMode="cover"
-          accessibilityLabel={SAMPLE_PROFILE.name}
+          accessibilityLabel={displayName}
         />
-        <Text style={styles.name}>{SAMPLE_PROFILE.name}</Text>
-        <Text style={styles.handle}>{SAMPLE_PROFILE.handle}</Text>
-        <Text style={styles.email}>{SAMPLE_PROFILE.email}</Text>
+        <Text style={styles.name}>{displayName}</Text>
+        <Text style={styles.handle}>{displayHandle}</Text>
+        <Text style={styles.email}>{displayEmail}</Text>
       </View>
 
       <View style={styles.statsCard}>
         <View style={styles.statColumn}>
-          <Text style={styles.statValue}>{savedCountries.length}</Text>
+          <Text style={styles.statValue}>{savedCount}</Text>
           <Text style={styles.statLabel}>Saved countries</Text>
         </View>
 
@@ -98,7 +111,11 @@ export function ProfileScreen() {
         </AppCard>
       </View>
 
-      <AppButton title="Log out" variant="secondary" onPress={() => {}} />
+      <AppButton
+        title="Log out"
+        variant="secondary"
+        onPress={() => dispatch(logout())}
+      />
     </ScreenContainer>
   );
 }

@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppInput, ScreenContainer } from '../../../components';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
 import {
@@ -19,7 +20,12 @@ import {
   spacing,
   typography,
 } from '../../../theme';
-import { AuthApiError, getCurrentUser, loginUser } from '../authApi';
+import {
+  clearAuthError,
+  loginThunk,
+  selectAuthError,
+  selectAuthStatus,
+} from '../authSlice';
 import { PassportWordmark } from '../components/PassportWordmark';
 
 type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -33,13 +39,15 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const loginHeroImage = require('../../../../assets/images/login-hero.png');
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
+  const dispatch = useAppDispatch();
+  const authStatus = useAppSelector(selectAuthStatus);
+  const apiError = useAppSelector(selectAuthError);
+  const isSubmitting = authStatus === 'loading';
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<LoginFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
 
   const validate = (): boolean => {
     const nextErrors: LoginFormErrors = {};
@@ -62,33 +70,21 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSignIn = async () => {
-    setApiError(null);
-    setWelcomeBanner(null);
+  const handleSignIn = () => {
+    if (apiError) {
+      dispatch(clearAuthError());
+    }
 
     if (!validate()) {
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const loginData = await loginUser({
+    void dispatch(
+      loginThunk({
         username: identifier,
         password,
-      });
-      const currentUser = await getCurrentUser(loginData.accessToken);
-      setWelcomeBanner(
-        `Signed in as ${currentUser.firstName} ${currentUser.lastName} (@${currentUser.username}).`,
-      );
-    } catch (error) {
-      if (error instanceof AuthApiError) {
-        setApiError(error.message);
-      } else {
-        setApiError('Something went wrong while signing in. Please try again.');
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
+      }),
+    );
   };
 
   return (
@@ -125,6 +121,9 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             if (errors.identifier) {
               setErrors((prev) => ({ ...prev, identifier: undefined }));
             }
+            if (apiError) {
+              dispatch(clearAuthError());
+            }
           }}
           placeholder="Enter your email or username"
           keyboardType="email-address"
@@ -142,6 +141,9 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             setPassword(text);
             if (errors.password) {
               setErrors((prev) => ({ ...prev, password: undefined }));
+            }
+            if (apiError) {
+              dispatch(clearAuthError());
             }
           }}
           placeholder="Enter your password"
@@ -183,12 +185,6 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       {apiError ? (
         <View style={styles.errorBanner} accessibilityRole="alert">
           <Text style={styles.errorBannerText}>{apiError}</Text>
-        </View>
-      ) : null}
-
-      {welcomeBanner ? (
-        <View style={styles.successBanner} accessibilityRole="alert">
-          <Text style={styles.successBannerText}>{welcomeBanner}</Text>
         </View>
       ) : null}
 
@@ -301,16 +297,6 @@ const styles = StyleSheet.create({
   errorBannerText: {
     ...typography.label,
     color: colors.error,
-  },
-  successBanner: {
-    backgroundColor: colors.sage,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing[12],
-    paddingVertical: spacing[12],
-  },
-  successBannerText: {
-    ...typography.label,
-    color: colors.primary,
   },
   footer: {
     minHeight: layout.touchTarget,
