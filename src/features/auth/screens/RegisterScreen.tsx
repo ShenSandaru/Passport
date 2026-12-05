@@ -6,12 +6,12 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppInput, ScreenContainer } from '../../../components';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
 import {
-  colors,
   fontFamilies,
   layout,
   radius,
   spacing,
   typography,
+  useAppTheme,
 } from '../../../theme';
 import {
   clearRegisterState,
@@ -32,6 +32,7 @@ type RegisterScreenProps = NativeStackScreenProps<
 >;
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
+  const { colors } = useAppTheme();
   const dispatch = useAppDispatch();
   const registerStatus = useAppSelector(selectRegisterStatus);
   const apiError = useAppSelector(selectRegisterError);
@@ -98,8 +99,10 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
       <PassportWordmark />
 
       <View style={styles.welcomeBlock}>
-        <Text style={styles.title}>Create Your Account</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.textHeading }]}>
+          Create Your Account
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Start exploring the world with Passport.
         </Text>
       </View>
@@ -182,19 +185,42 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         />
       </View>
 
-      <Text style={styles.termsText}>
+      <Text style={[styles.termsText, { color: colors.textMuted }]}>
         {'By joining, you agree to our Terms of Service\nand Privacy Policy.'}
       </Text>
 
       {apiError ? (
-        <View style={styles.errorBanner} accessibilityRole="alert">
-          <Text style={styles.errorBannerText}>{apiError}</Text>
+        <View
+          style={[
+            styles.errorBanner,
+            { backgroundColor: colors.statusErrorSurface },
+          ]}
+          accessibilityRole="alert"
+        >
+          <Text
+            style={[styles.errorBannerText, { color: colors.statusError }]}
+          >
+            {apiError}
+          </Text>
         </View>
       ) : null}
 
       {successMessage ? (
-        <View style={styles.successBanner} accessibilityRole="alert">
-          <Text style={styles.successBannerText}>{successMessage}</Text>
+        <View
+          style={[
+            styles.successBanner,
+            { backgroundColor: colors.statusSuccessSurface },
+          ]}
+          accessibilityRole="alert"
+        >
+          <Text
+            style={[
+              styles.successBannerText,
+              { color: colors.statusSuccess },
+            ]}
+          >
+            {successMessage}
+          </Text>
         </View>
       ) : null}
 
@@ -205,13 +231,19 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
       />
 
       <View style={styles.footer}>
-        <Text style={styles.footerPrompt}>Already have an account?</Text>
+        <Text style={[styles.footerPrompt, { color: colors.textSecondary }]}>
+          Already have an account?
+        </Text>
         <Pressable
           onPress={() => navigation.navigate('Login')}
           hitSlop={spacing[8]}
           accessibilityRole="button"
         >
-          <Text style={styles.footerAction}>Sign In</Text>
+          <Text
+            style={[styles.footerAction, { color: colors.actionPrimary }]}
+          >
+            Sign In
+          </Text>
         </Pressable>
       </View>
     </ScreenContainer>
@@ -228,42 +260,35 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title,
-    color: colors.primary,
   },
   subtitle: {
     fontFamily: fontFamilies.body,
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors.textSecondary,
   },
   fields: {
     gap: spacing[12],
   },
   termsText: {
     ...typography.caption,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   errorBanner: {
-    backgroundColor: '#F3E4E0',
     borderRadius: radius.sm,
     paddingHorizontal: spacing[12],
     paddingVertical: spacing[12],
   },
   errorBannerText: {
     ...typography.label,
-    color: colors.error,
   },
   successBanner: {
-    backgroundColor: colors.sage,
     borderRadius: radius.sm,
     paddingHorizontal: spacing[12],
     paddingVertical: spacing[12],
   },
   successBannerText: {
     ...typography.label,
-    color: colors.primary,
   },
   footer: {
     minHeight: layout.touchTarget,
@@ -274,10 +299,8 @@ const styles = StyleSheet.create({
   },
   footerPrompt: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   footerAction: {
     ...typography.label,
-    color: colors.primary,
   },
 });

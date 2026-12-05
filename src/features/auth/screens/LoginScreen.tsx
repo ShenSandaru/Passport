@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -13,12 +7,12 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppInput, ScreenContainer } from '../../../components';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
 import {
-  colors,
   fontFamilies,
   layout,
   radius,
   spacing,
   typography,
+  useAppTheme,
 } from '../../../theme';
 import {
   clearAuthError,
@@ -34,6 +28,7 @@ type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 const loginHeroImage = require('../../../../assets/images/login-hero.png');
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
+  const { colors } = useAppTheme();
   const dispatch = useAppDispatch();
   const authStatus = useAppSelector(selectAuthStatus);
   const apiError = useAppSelector(selectAuthError);
@@ -82,14 +77,27 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           resizeMode="cover"
           accessibilityLabel="Alpine village landscape"
         />
-        <View style={styles.editorialBadge}>
-          <Text style={styles.editorialBadgeText}>A WORLD OF POSSIBILITY</Text>
+        <View
+          style={[
+            styles.editorialBadge,
+            { backgroundColor: colors.badgeBackground },
+          ]}
+        >
+          <Text
+            style={[styles.editorialBadgeText, { color: colors.badgeText }]}
+          >
+            A WORLD OF POSSIBILITY
+          </Text>
         </View>
       </View>
 
       <View style={styles.welcomeBlock}>
-        <Text style={styles.title}>Welcome Back</Text>
-        <Text style={styles.subtitle}>Your next journey starts here.</Text>
+        <Text style={[styles.title, { color: colors.textHeading }]}>
+          Welcome Back
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Your next journey starts here.
+        </Text>
       </View>
 
       <View style={styles.fields}>
@@ -144,13 +152,31 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           accessibilityState={{ checked: rememberMe }}
         >
           <View
-            style={[styles.checkbox, rememberMe && styles.checkboxChecked]}
+            style={[
+              styles.checkbox,
+              {
+                borderColor: rememberMe
+                  ? colors.actionPrimary
+                  : colors.borderDefault,
+                backgroundColor: rememberMe
+                  ? colors.actionPrimary
+                  : colors.inputBackground,
+              },
+            ]}
           >
             {rememberMe ? (
-              <Ionicons name="checkmark" size={12} color={colors.card} />
+              <Ionicons
+                name="checkmark"
+                size={12}
+                color={colors.actionOnPrimary}
+              />
             ) : null}
           </View>
-          <Text style={styles.rememberMeText}>Remember me</Text>
+          <Text
+            style={[styles.rememberMeText, { color: colors.textSecondary }]}
+          >
+            Remember me
+          </Text>
         </Pressable>
 
         <Pressable
@@ -158,13 +184,30 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           hitSlop={spacing[8]}
           accessibilityRole="button"
         >
-          <Text style={styles.forgotPasswordText}>Forgot password?</Text>
+          <Text
+            style={[
+              styles.forgotPasswordText,
+              { color: colors.actionPrimary },
+            ]}
+          >
+            Forgot password?
+          </Text>
         </Pressable>
       </View>
 
       {apiError ? (
-        <View style={styles.errorBanner} accessibilityRole="alert">
-          <Text style={styles.errorBannerText}>{apiError}</Text>
+        <View
+          style={[
+            styles.errorBanner,
+            { backgroundColor: colors.statusErrorSurface },
+          ]}
+          accessibilityRole="alert"
+        >
+          <Text
+            style={[styles.errorBannerText, { color: colors.statusError }]}
+          >
+            {apiError}
+          </Text>
         </View>
       ) : null}
 
@@ -175,13 +218,19 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       />
 
       <View style={styles.footer}>
-        <Text style={styles.footerPrompt}>Don’t have an account?</Text>
+        <Text style={[styles.footerPrompt, { color: colors.textSecondary }]}>
+          Don’t have an account?
+        </Text>
         <Pressable
           onPress={() => navigation.navigate('Register')}
           hitSlop={spacing[8]}
           accessibilityRole="button"
         >
-          <Text style={styles.footerAction}>Create one</Text>
+          <Text
+            style={[styles.footerAction, { color: colors.actionPrimary }]}
+          >
+            Create one
+          </Text>
         </Pressable>
       </View>
     </ScreenContainer>
@@ -203,7 +252,6 @@ const styles = StyleSheet.create({
   },
   editorialBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.ivory,
     height: 28,
     paddingHorizontal: spacing[12],
     borderRadius: radius.pill,
@@ -215,21 +263,18 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontWeight: '400',
     letterSpacing: 0.4,
-    color: colors.primary,
   },
   welcomeBlock: {
     gap: spacing[4],
   },
   title: {
     ...typography.display,
-    color: colors.primary,
   },
   subtitle: {
     fontFamily: fontFamilies.body,
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors.textSecondary,
   },
   fields: {
     gap: spacing[12],
@@ -251,32 +296,22 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
   rememberMeText: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   forgotPasswordText: {
     ...typography.label,
-    color: colors.primary,
   },
   errorBanner: {
-    backgroundColor: '#F3E4E0',
     borderRadius: radius.sm,
     paddingHorizontal: spacing[12],
     paddingVertical: spacing[12],
   },
   errorBannerText: {
     ...typography.label,
-    color: colors.error,
   },
   footer: {
     minHeight: layout.touchTarget,
@@ -287,10 +322,8 @@ const styles = StyleSheet.create({
   },
   footerPrompt: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   footerAction: {
     ...typography.label,
-    color: colors.primary,
   },
 });

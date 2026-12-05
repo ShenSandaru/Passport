@@ -12,6 +12,7 @@ import {
 } from '../src/features/auth/validation';
 import countriesReducer from '../src/features/countries/countriesSlice';
 import favouritesReducer from '../src/features/favourites/favouritesSlice';
+import themeReducer from '../src/features/theme/themeSlice';
 
 jest.mock('expo-secure-store', () => ({
   isAvailableAsync: jest.fn(),
@@ -33,6 +34,7 @@ function createTestStore() {
       auth: authReducer,
       countries: countriesReducer,
       favourites: favouritesReducer,
+      theme: themeReducer,
     },
   });
 }

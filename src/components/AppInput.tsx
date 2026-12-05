@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, typography, useAppTheme } from '../theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -46,6 +46,7 @@ export function AppInput({
   onBlur,
   ...rest
 }: AppInputProps) {
+  const { colors } = useAppTheme();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -65,15 +66,29 @@ export function AppInput({
     onRightIconPress?.();
   };
 
+  const borderColor = hasError
+    ? colors.statusError
+    : isFocused
+      ? colors.borderFocus
+      : colors.borderDefault;
+
   return (
     <View style={[styles.wrapper, containerStyle]}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? (
+        <Text style={[styles.label, { color: colors.textPrimary }]}>
+          {label}
+        </Text>
+      ) : null}
 
       <View
         style={[
           styles.inputContainer,
-          isFocused && styles.inputFocused,
-          hasError && styles.inputError,
+          {
+            backgroundColor: editable
+              ? colors.inputBackground
+              : colors.backgroundPrimary,
+            borderColor,
+          },
           !editable && styles.inputDisabled,
         ]}
       >
@@ -81,7 +96,7 @@ export function AppInput({
           <Ionicons
             name={leftIcon}
             size={ICON_SIZE}
-            color={hasError ? colors.error : colors.textSecondary}
+            color={hasError ? colors.statusError : colors.textSecondary}
           />
         ) : null}
 
@@ -89,7 +104,7 @@ export function AppInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textSecondary}
+          placeholderTextColor={colors.textMuted}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
           editable={editable}
           onFocus={(event) => {
@@ -100,7 +115,7 @@ export function AppInput({
             setIsFocused(false);
             onBlur?.(event);
           }}
-          style={styles.input}
+          style={[styles.input, { color: colors.textPrimary }]}
           {...rest}
         />
 
@@ -123,14 +138,17 @@ export function AppInput({
             <Ionicons
               name={resolvedRightIcon}
               size={ICON_SIZE}
-              color={showPasswordToggle ? colors.primary : colors.textSecondary}
+              color={showPasswordToggle ? colors.iconPrimary : colors.textSecondary}
             />
           </Pressable>
         ) : null}
       </View>
 
       {hasError ? (
-        <Text style={styles.errorText} accessibilityRole="alert">
+        <Text
+          style={[styles.errorText, { color: colors.statusError }]}
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : null}
@@ -144,7 +162,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.label,
-    color: colors.text,
     marginBottom: spacing[4],
   },
   inputContainer: {
@@ -152,31 +169,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[8],
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
     paddingHorizontal: spacing[16],
   },
-  inputFocused: {
-    borderColor: colors.primary,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
   inputDisabled: {
-    backgroundColor: colors.ivory,
     opacity: 0.6,
   },
   input: {
     flex: 1,
     ...typography.body,
-    color: colors.text,
     paddingVertical: spacing[12],
   },
   errorText: {
     ...typography.label,
-    color: colors.error,
     marginTop: spacing[4],
   },
 });

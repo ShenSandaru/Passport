@@ -8,10 +8,10 @@ import {
 } from 'react-native';
 
 import {
-  colors,
   radius,
   shadows,
   spacing,
+  useAppTheme,
   type RadiusName,
   type ShadowName,
   type SpacingName,
@@ -38,14 +38,19 @@ export function AppCard({
   style,
   accessibilityLabel,
 }: AppCardProps) {
+  const { colors } = useAppTheme();
+
   const cardStyle: StyleProp<ViewStyle> = [
-    styles.card,
     shadows[shadow],
     {
+      backgroundColor: colors.surfaceCard,
       padding: spacing[padding],
       borderRadius: radius[borderRadius],
     },
-    bordered && styles.bordered,
+    bordered && {
+      borderWidth: 1,
+      borderColor: colors.borderDefault,
+    },
     style,
   ];
 
@@ -66,13 +71,6 @@ export function AppCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-  },
-  bordered: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   pressed: {
     opacity: 0.92,
   },

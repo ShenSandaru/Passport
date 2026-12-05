@@ -10,7 +10,12 @@ import type {
   MainStackParamList,
   MainTabParamList,
 } from '../../../navigation/mainTypes';
-import { colors, fontFamilies, spacing, typography } from '../../../theme';
+import {
+  fontFamilies,
+  spacing,
+  typography,
+  useAppTheme,
+} from '../../../theme';
 import type { Country } from '../../../types/country';
 import { CountryCard } from '../../countries/components/CountryCard';
 import { EmptyState } from '../../countries/components/EmptyState';
@@ -35,6 +40,7 @@ function chunkIntoPairs(items: Country[]): Country[][] {
 }
 
 export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
+  const { colors } = useAppTheme();
   const dispatch = useAppDispatch();
   const savedCountries = useAppSelector(selectFavouriteCountries);
   const savedCount = useAppSelector(selectFavouriteCount);
@@ -52,9 +58,15 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
       contentContainerStyle={styles.content}
     >
       <View style={styles.headingBlock}>
-        <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-        <Text style={styles.title}>Your Wishlist</Text>
-        <Text style={styles.subtitle}>The places you want to explore.</Text>
+        <Text style={[styles.eyebrow, { color: colors.textMuted }]}>
+          YOUR COLLECTION
+        </Text>
+        <Text style={[styles.title, { color: colors.textHeading }]}>
+          Your Wishlist
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          The places you want to explore.
+        </Text>
       </View>
 
       {savedCount === 0 ? (
@@ -67,12 +79,12 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
       ) : (
         <>
           <View style={styles.countRow}>
-            <Text style={styles.countText}>
+            <Text style={[styles.countText, { color: colors.textHeading }]}>
               {`${savedCount} saved ${
                 savedCount === 1 ? 'country' : 'countries'
               }`}
             </Text>
-            <Text style={styles.regionsText}>
+            <Text style={[styles.regionsText, { color: colors.textMuted }]}>
               {`${regionCount} ${
                 regionCount === 1 ? 'region' : 'regions'
               } · endless possibilities`}
@@ -103,7 +115,7 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
             ))}
           </View>
 
-          <Text style={styles.footerNote}>
+          <Text style={[styles.footerNote, { color: colors.textSecondary }]}>
             A little dreaming is the start of every great journey.
           </Text>
         </>
@@ -122,18 +134,15 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   title: {
     ...typography.display,
-    color: colors.primary,
   },
   subtitle: {
     fontFamily: fontFamilies.body,
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors.textSecondary,
   },
   countRow: {
     flexDirection: 'row',
@@ -144,11 +153,9 @@ const styles = StyleSheet.create({
   },
   countText: {
     ...typography.body,
-    color: colors.primary,
   },
   regionsText: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   grid: {
     gap: spacing[16],
@@ -165,6 +172,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
-    color: colors.textSecondary,
   },
 });

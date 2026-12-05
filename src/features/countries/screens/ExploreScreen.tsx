@@ -27,12 +27,12 @@ import type {
   MainTabParamList,
 } from '../../../navigation/mainTypes';
 import {
-  colors,
   fontFamilies,
   layout,
   radius,
   spacing,
   typography,
+  useAppTheme,
 } from '../../../theme';
 import { REGION_FILTERS, type Country } from '../../../types/country';
 import { selectAuthUser } from '../../auth/authSlice';
@@ -71,6 +71,7 @@ const FEATURED_FALLBACK = SAMPLE_COUNTRIES[0];
 const LOAD_MORE_DELAY_MS = 250;
 
 export function ExploreScreen({ navigation }: ExploreScreenProps) {
+  const { colors } = useAppTheme();
   const dispatch = useAppDispatch();
 
   const authUser = useAppSelector(selectAuthUser);
@@ -254,8 +255,14 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
         <View style={styles.greetingBlock}>
           <View style={styles.brandRow}>
             <View style={styles.wordmarkRow}>
-              <Ionicons name="globe-outline" size={24} color={colors.primary} />
-              <Text style={styles.wordmark}>passport</Text>
+              <Ionicons
+                name="globe-outline"
+                size={24}
+                color={colors.textHeading}
+              />
+              <Text style={[styles.wordmark, { color: colors.textHeading }]}>
+                passport
+              </Text>
             </View>
 
             <Pressable
@@ -272,10 +279,12 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
             </Pressable>
           </View>
 
-          <Text style={styles.greetingTitle}>
+          <Text style={[styles.greetingTitle, { color: colors.textHeading }]}>
             {`Good morning, ${greetingName}`}
           </Text>
-          <Text style={styles.greetingSubtitle}>
+          <Text
+            style={[styles.greetingSubtitle, { color: colors.textSecondary }]}
+          >
             Where will curiosity take you today?
           </Text>
         </View>
@@ -308,14 +317,30 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
           />
           <View style={[StyleSheet.absoluteFill, styles.featuredOverlay]} />
 
-          <Text style={styles.featuredEyebrow}>THE WORLD IS YOURS</Text>
-          <Text style={styles.featuredTitle}>Discover the World</Text>
-          <Text style={styles.featuredSubtitle}>
+          <Text
+            style={[styles.featuredEyebrow, { color: colors.imageOnImage }]}
+          >
+            THE WORLD IS YOURS
+          </Text>
+          <Text style={[styles.featuredTitle, { color: colors.imageOnImage }]}>
+            Discover the World
+          </Text>
+          <Text
+            style={[styles.featuredSubtitle, { color: colors.imageOnImage }]}
+          >
             Explore extraordinary places and cultures.
           </Text>
           <View style={styles.featuredCta}>
-            <Text style={styles.featuredCtaText}>Find your next journey</Text>
-            <Ionicons name="arrow-forward" size={18} color={colors.card} />
+            <Text
+              style={[styles.featuredCtaText, { color: colors.imageOnImage }]}
+            >
+              Find your next journey
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={colors.imageOnImage}
+            />
           </View>
         </Pressable>
 
@@ -335,13 +360,20 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
         </ScrollView>
 
         <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>Explore Countries</Text>
-          <Text style={styles.sectionSubtitle}>Find your next destination.</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textHeading }]}>
+            Explore Countries
+          </Text>
+          <Text
+            style={[styles.sectionSubtitle, { color: colors.textSecondary }]}
+          >
+            Find your next destination.
+          </Text>
         </View>
       </View>
     ),
     [
       avatarSource,
+      colors,
       featuredCountry,
       greetingName,
       handleOpenCountry,
@@ -412,10 +444,14 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
           <Ionicons
             name="checkmark-circle-outline"
             size={24}
-            color={colors.primary}
+            color={colors.iconAccent}
           />
-          <Text style={styles.endOfListTitle}>A world well explored</Text>
-          <Text style={styles.endOfListSubtitle}>
+          <Text style={[styles.endOfListTitle, { color: colors.textHeading }]}>
+            A world well explored
+          </Text>
+          <Text
+            style={[styles.endOfListSubtitle, { color: colors.textSecondary }]}
+          >
             You’ve reached the end. Where to next?
           </Text>
         </View>
@@ -423,7 +459,7 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     }
 
     return undefined;
-  }, [hasMore, isLoadingMore, listData.length]);
+  }, [colors, hasMore, isLoadingMore, listData.length]);
 
   return (
     <ScreenContainer padded={false} edges={['top', 'left', 'right']}>
@@ -449,8 +485,8 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={() => void handleRefresh()}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+            tintColor={colors.actionPrimary}
+            colors={[colors.actionPrimary]}
           />
         }
       />
@@ -488,7 +524,6 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '400',
     lineHeight: 36,
-    color: colors.primary,
   },
   avatarButton: {
     width: layout.touchTarget,
@@ -505,14 +540,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 22,
-    color: colors.primary,
   },
   greetingSubtitle: {
     fontFamily: fontFamilies.body,
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
-    color: colors.textSecondary,
   },
   featuredCard: {
     height: 174,
@@ -528,28 +561,25 @@ const styles = StyleSheet.create({
     opacity: 0.94,
   },
   featuredOverlay: {
-    backgroundColor: 'rgba(8, 23, 20, 0.3)',
+    backgroundColor: 'rgba(8, 23, 20, 0.35)',
   },
   featuredEyebrow: {
     fontFamily: fontFamilies.body,
     fontSize: 9,
     fontWeight: '400',
     letterSpacing: 0.4,
-    color: colors.card,
   },
   featuredTitle: {
     fontFamily: fontFamilies.heading,
     fontSize: 26,
     fontWeight: '400',
     lineHeight: 34,
-    color: colors.card,
   },
   featuredSubtitle: {
     fontFamily: fontFamilies.body,
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
-    color: colors.card,
   },
   featuredCta: {
     flexDirection: 'row',
@@ -559,7 +589,6 @@ const styles = StyleSheet.create({
   },
   featuredCtaText: {
     ...typography.caption,
-    color: colors.card,
   },
   regionChips: {
     gap: spacing[8],
@@ -569,11 +598,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.section,
-    color: colors.primary,
   },
   sectionSubtitle: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   columnWrapper: {
     gap: spacing[16],
@@ -590,12 +617,10 @@ const styles = StyleSheet.create({
   },
   endOfListTitle: {
     ...typography.section,
-    color: colors.primary,
     textAlign: 'center',
   },
   endOfListSubtitle: {
     ...typography.label,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

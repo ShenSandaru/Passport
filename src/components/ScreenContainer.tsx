@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout, spacing } from '../theme';
+import { layout, spacing, useAppTheme } from '../theme';
 
 export interface ScreenContainerProps {
   children: ReactNode;
@@ -33,6 +33,7 @@ export function ScreenContainer({
   style,
   contentContainerStyle,
 }: ScreenContainerProps) {
+  const { colors } = useAppTheme();
   const paddingStyle = padded ? styles.padded : undefined;
 
   const content = scrollable ? (
@@ -55,7 +56,14 @@ export function ScreenContainer({
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.safeArea, style]}>
+    <SafeAreaView
+      edges={edges}
+      style={[
+        styles.safeArea,
+        { backgroundColor: colors.backgroundPrimary },
+        style,
+      ]}
+    >
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
           style={styles.flex}
@@ -73,7 +81,6 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.ivory,
   },
   flex: {
     flex: 1,

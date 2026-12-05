@@ -11,15 +11,28 @@ import favouritesReducer, {
   removeFavourite,
   toggleFavourite,
 } from '../features/favourites/favouritesSlice';
+import themeReducer, {
+  setThemeMode,
+  toggleThemeMode,
+} from '../features/theme/themeSlice';
 import { saveFavouriteIds } from '../storage/favouritesStorage';
+import { saveThemeMode } from '../storage/themeStorage';
 
-const favouritesPersistenceMiddleware = createListenerMiddleware();
+const persistenceMiddleware = createListenerMiddleware();
 
-favouritesPersistenceMiddleware.startListening({
+persistenceMiddleware.startListening({
   matcher: isAnyOf(addFavourite, removeFavourite, toggleFavourite),
   effect: (_action, listenerApi) => {
     const state = listenerApi.getState() as RootState;
     void saveFavouriteIds(state.favourites.ids);
+  },
+});
+
+persistenceMiddleware.startListening({
+  matcher: isAnyOf(setThemeMode, toggleThemeMode),
+  effect: (_action, listenerApi) => {
+    const state = listenerApi.getState() as RootState;
+    void saveThemeMode(state.theme.mode);
   },
 });
 
@@ -28,9 +41,10 @@ export const store = configureStore({
     auth: authReducer,
     countries: countriesReducer,
     favourites: favouritesReducer,
+    theme: themeReducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().prepend(favouritesPersistenceMiddleware.middleware),
+    getDefaultMiddleware().prepend(persistenceMiddleware.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

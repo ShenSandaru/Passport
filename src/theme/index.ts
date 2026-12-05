@@ -14,6 +14,15 @@ export { layout, spacing } from './spacing';
 export type { SpacingName } from './spacing';
 export { fontFamilies, typography } from './typography';
 export type { TypographyName } from './typography';
+export {
+  darkSemanticColors,
+  darkTheme,
+  getThemeByMode,
+  lightSemanticColors,
+  lightTheme,
+} from './themes';
+export type { AppTheme, SemanticColors, ThemeMode } from './themes';
+export { useAppTheme } from './useAppTheme';
 
 export const theme = {
   colors,

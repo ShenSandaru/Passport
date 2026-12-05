@@ -1,6 +1,12 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fontFamilies, layout, radius, spacing } from '../../../theme';
+import {
+  fontFamilies,
+  layout,
+  radius,
+  spacing,
+  useAppTheme,
+} from '../../../theme';
 
 export interface RegionFilterChipProps {
   label: string;
@@ -13,6 +19,8 @@ export function RegionFilterChip({
   selected,
   onPress,
 }: RegionFilterChipProps) {
+  const { colors } = useAppTheme();
+
   return (
     <Pressable
       onPress={onPress}
@@ -20,14 +28,22 @@ export function RegionFilterChip({
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         styles.chip,
-        selected ? styles.chipSelected : styles.chipUnselected,
+        selected
+          ? { backgroundColor: colors.actionPrimary }
+          : {
+              backgroundColor: colors.backgroundPrimary,
+              borderWidth: 1,
+              borderColor: colors.borderDefault,
+            },
         pressed && styles.chipPressed,
       ]}
     >
       <Text
         style={[
           styles.label,
-          selected ? styles.labelSelected : styles.labelUnselected,
+          {
+            color: selected ? colors.actionOnPrimary : colors.textSecondary,
+          },
         ]}
       >
         {label}
@@ -44,14 +60,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipSelected: {
-    backgroundColor: colors.primary,
-  },
-  chipUnselected: {
-    backgroundColor: colors.ivory,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   chipPressed: {
     opacity: 0.85,
   },
@@ -60,11 +68,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-  },
-  labelSelected: {
-    color: colors.card,
-  },
-  labelUnselected: {
-    color: colors.textSecondary,
   },
 });

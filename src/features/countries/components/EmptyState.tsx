@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppButton } from '../../../components';
-import { colors, fontFamilies, spacing } from '../../../theme';
+import { fontFamilies, spacing, useAppTheme } from '../../../theme';
 
 export interface EmptyStateProps {
   title: string;
@@ -17,11 +17,15 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const { colors } = useAppTheme();
+
   return (
     <View style={styles.container}>
-      <Ionicons name="globe-outline" size={64} color={colors.primary} />
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <Ionicons name="globe-outline" size={64} color={colors.iconAccent} />
+      <Text style={[styles.title, { color: colors.textHeading }]}>{title}</Text>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+        {subtitle}
+      </Text>
       <AppButton title={actionLabel} variant="secondary" onPress={onAction} />
     </View>
   );
@@ -39,7 +43,6 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '400',
     lineHeight: 34,
-    color: colors.primary,
     textAlign: 'center',
   },
   subtitle: {
@@ -47,7 +50,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

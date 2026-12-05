@@ -19,12 +19,12 @@ import {
 } from '../../../components';
 import type { MainStackParamList } from '../../../navigation/mainTypes';
 import {
-  colors,
   fontFamilies,
   layout,
   radius,
   spacing,
   typography,
+  useAppTheme,
 } from '../../../theme';
 import {
   selectIsFavourite,
@@ -51,10 +51,16 @@ interface FactItemProps {
 }
 
 function FactCard({ label, value }: FactItemProps) {
+  const { colors } = useAppTheme();
+
   return (
     <AppCard padding={12} shadow="none" bordered style={styles.factCard}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
+      <Text style={[styles.factLabel, { color: colors.textMuted }]}>
+        {label}
+      </Text>
+      <Text style={[styles.factValue, { color: colors.textPrimary }]}>
+        {value}
+      </Text>
     </AppCard>
   );
 }
@@ -63,6 +69,7 @@ export function CountryDetailsScreen({
   navigation,
   route,
 }: CountryDetailsScreenProps) {
+  const { colors } = useAppTheme();
   const { countryId, country: routeCountry } = route.params;
   const dispatch = useAppDispatch();
 
@@ -121,18 +128,29 @@ export function CountryDetailsScreen({
   return (
     <ScreenContainer padded={false} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        style={[styles.scroll, { backgroundColor: colors.backgroundPrimary }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { backgroundColor: colors.backgroundPrimary },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
+        <View
+          style={[
+            styles.hero,
+            { backgroundColor: colors.backgroundSecondary },
+          ]}
+        >
           <Image
             source={country.image}
             style={styles.heroImage}
             resizeMode="cover"
             accessibilityLabel={country.name}
           />
-          <View style={styles.heroScrim} pointerEvents="none" />
+          <View
+            style={[styles.heroScrim, { backgroundColor: colors.imageScrim }]}
+            pointerEvents="none"
+          />
 
           <View style={styles.heroControls}>
             <Pressable
@@ -141,10 +159,15 @@ export function CountryDetailsScreen({
               accessibilityLabel="Back to Explore"
               style={({ pressed }) => [
                 styles.circleButton,
+                { backgroundColor: colors.heroCircleBackground },
                 pressed && styles.circleButtonPressed,
               ]}
             >
-              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+              <Ionicons
+                name="chevron-back"
+                size={24}
+                color={colors.heroCircleIcon}
+              />
             </Pressable>
 
             <Pressable
@@ -155,40 +178,51 @@ export function CountryDetailsScreen({
               }
               style={({ pressed }) => [
                 styles.circleButton,
+                { backgroundColor: colors.heroCircleBackground },
                 pressed && styles.circleButtonPressed,
               ]}
             >
               <Ionicons
                 name={saved ? 'heart' : 'heart-outline'}
                 size={24}
-                color={colors.primary}
+                color={saved ? colors.heroHeartIcon : colors.heroCircleIcon}
               />
             </Pressable>
           </View>
         </View>
 
-        <View style={styles.body}>
+        <View
+          style={[styles.body, { backgroundColor: colors.backgroundPrimary }]}
+        >
           <View style={styles.identity}>
             <View style={styles.regionRow}>
               <Text style={styles.flag}>{country.flag}</Text>
-              <Text style={styles.regionText}>
+              <Text style={[styles.regionText, { color: colors.textMuted }]}>
                 {`${country.region.toUpperCase()}  /  ${country.subregion.toUpperCase()}`}
               </Text>
             </View>
 
-            <Text style={styles.countryName}>{country.name}</Text>
-            <Text style={styles.officialName}>
+            <Text style={[styles.countryName, { color: colors.textHeading }]}>
+              {country.name}
+            </Text>
+            <Text style={[styles.officialName, { color: colors.textSecondary }]}>
               {`Official name: ${country.officialName}`}
             </Text>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>About this country</Text>
-            <Text style={styles.aboutText}>{country.about}</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textHeading }]}>
+              About this country
+            </Text>
+            <Text style={[styles.aboutText, { color: colors.textPrimary }]}>
+              {country.about}
+            </Text>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>At a glance</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textHeading }]}>
+              At a glance
+            </Text>
 
             <View style={styles.factsGrid}>
               <View style={styles.factsRow}>
@@ -207,15 +241,19 @@ export function CountryDetailsScreen({
               </View>
             </View>
 
-            <Text style={styles.footnote}>
+            <Text style={[styles.footnote, { color: colors.textMuted }]}>
               {`Region: ${country.region} · ${country.subregion}.`}
             </Text>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Border countries</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textHeading }]}>
+              Border countries
+            </Text>
             {borderLabels.length === 0 ? (
-              <Text style={styles.borderEmptyText}>
+              <Text
+                style={[styles.borderEmptyText, { color: colors.textSecondary }]}
+              >
                 {`${country.name} has no land borders.`}
               </Text>
             ) : (
@@ -225,8 +263,24 @@ export function CountryDetailsScreen({
                 contentContainerStyle={styles.nearbyList}
               >
                 {borderLabels.map((border) => (
-                  <View key={border} style={styles.nearbyCard}>
-                    <Text style={styles.nearbyText}>{border}</Text>
+                  <View
+                    key={border}
+                    style={[
+                      styles.nearbyCard,
+                      {
+                        backgroundColor: colors.surfaceCard,
+                        borderColor: colors.borderDefault,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.nearbyText,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {border}
+                    </Text>
                   </View>
                 ))}
               </ScrollView>
@@ -235,15 +289,33 @@ export function CountryDetailsScreen({
 
           {country.nearbyCountries && country.nearbyCountries.length > 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Across the sea</Text>
+              <Text
+                style={[styles.sectionTitle, { color: colors.textHeading }]}
+              >
+                Across the sea
+              </Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.nearbyList}
               >
                 {country.nearbyCountries.map((nearby) => (
-                  <View key={nearby.name} style={styles.nearbyCard}>
-                    <Text style={styles.nearbyText}>
+                  <View
+                    key={nearby.name}
+                    style={[
+                      styles.nearbyCard,
+                      {
+                        backgroundColor: colors.surfaceCard,
+                        borderColor: colors.borderDefault,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.nearbyText,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
                       {`${nearby.flag}  ${nearby.name}`}
                     </Text>
                   </View>
@@ -254,7 +326,15 @@ export function CountryDetailsScreen({
         </View>
       </ScrollView>
 
-      <View style={styles.actionBar}>
+      <View
+        style={[
+          styles.actionBar,
+          {
+            backgroundColor: colors.backgroundPrimary,
+            borderTopColor: colors.borderDefault,
+          },
+        ]}
+      >
         <AppButton
           title={saved ? 'Saved to Favourites' : 'Save to Favourites'}
           iconName={saved ? 'heart' : 'heart-outline'}
@@ -268,18 +348,15 @@ export function CountryDetailsScreen({
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
-    backgroundColor: colors.ivory,
   },
   scrollContent: {
     paddingBottom: spacing[32],
-    backgroundColor: colors.ivory,
   },
   hero: {
     height: 274,
     width: '100%',
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: colors.deep,
     paddingTop: spacing[12],
     paddingHorizontal: layout.screenHorizontal,
   },
@@ -296,7 +373,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 96,
-    backgroundColor: 'rgba(16, 47, 41, 0.16)',
   },
   heroControls: {
     flexDirection: 'row',
@@ -307,7 +383,6 @@ const styles = StyleSheet.create({
     width: layout.touchTarget,
     height: layout.touchTarget,
     borderRadius: radius.lg,
-    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -315,7 +390,6 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   body: {
-    backgroundColor: colors.ivory,
     paddingHorizontal: layout.screenHorizontal,
     paddingTop: spacing[24],
     gap: 20,
@@ -333,7 +407,6 @@ const styles = StyleSheet.create({
   },
   regionText: {
     ...typography.caption,
-    color: colors.textSecondary,
     flexShrink: 1,
   },
   countryName: {
@@ -341,25 +414,21 @@ const styles = StyleSheet.create({
     fontSize: 38,
     fontWeight: '400',
     lineHeight: 52,
-    color: colors.primary,
   },
   officialName: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   section: {
     gap: spacing[8],
   },
   sectionTitle: {
     ...typography.section,
-    color: colors.primary,
   },
   aboutText: {
     fontFamily: fontFamilies.body,
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 20,
-    color: colors.text,
   },
   factsGrid: {
     gap: spacing[12],
@@ -377,20 +446,16 @@ const styles = StyleSheet.create({
   },
   factLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   factValue: {
     ...typography.label,
-    color: colors.text,
   },
   footnote: {
     ...typography.caption,
-    color: colors.textSecondary,
     marginTop: spacing[4],
   },
   borderEmptyText: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   nearbyList: {
     gap: spacing[12],
@@ -400,21 +465,16 @@ const styles = StyleSheet.create({
     minWidth: 160,
     height: 60,
     paddingHorizontal: spacing[16],
-    backgroundColor: colors.card,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   nearbyText: {
     ...typography.label,
-    color: colors.text,
   },
   actionBar: {
-    backgroundColor: colors.ivory,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
     paddingHorizontal: layout.screenHorizontal,
     paddingVertical: spacing[12],
   },

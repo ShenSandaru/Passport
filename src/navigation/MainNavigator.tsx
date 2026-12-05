@@ -7,7 +7,7 @@ import { CountryDetailsScreen } from '../features/countries/screens/CountryDetai
 import { ExploreScreen } from '../features/countries/screens/ExploreScreen';
 import { FavouritesScreen } from '../features/favourites/screens/FavouritesScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography, useAppTheme } from '../theme';
 import type { MainStackParamList, MainTabParamList } from './mainTypes';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -22,19 +22,21 @@ const TAB_ICONS: Record<keyof MainTabParamList, IoniconName> = {
 };
 
 function MainTabNavigator() {
+  const { colors } = useAppTheme();
+
   return (
     <Tab.Navigator
       initialRouteName="Explore"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: colors.tabBarActive,
+        tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarLabelStyle: {
           ...typography.caption,
           marginTop: spacing[4],
         },
         tabBarStyle: {
-          backgroundColor: colors.ivory,
+          backgroundColor: colors.tabBarBackground,
           borderTopWidth: 0,
           elevation: 0,
           height: 76,
@@ -54,18 +56,17 @@ function MainTabNavigator() {
 }
 
 export function MainNavigator() {
+  const { colors } = useAppTheme();
+
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.ivory },
+        contentStyle: { backgroundColor: colors.backgroundPrimary },
       }}
     >
       <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-      <Stack.Screen
-        name="CountryDetails"
-        component={CountryDetailsScreen}
-      />
+      <Stack.Screen name="CountryDetails" component={CountryDetailsScreen} />
     </Stack.Navigator>
   );
 }

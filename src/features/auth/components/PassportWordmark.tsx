@@ -1,14 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, fontFamilies, spacing, typography } from '../../../theme';
+import { fontFamilies, spacing, typography, useAppTheme } from '../../../theme';
 
 export function PassportWordmark() {
+  const { colors } = useAppTheme();
+
   return (
     <View style={styles.container} accessibilityRole="header">
-      <Ionicons name="globe-outline" size={24} color={colors.primary} />
-      <Text style={styles.wordmark}>passport</Text>
-      <Text style={styles.registered}>®</Text>
+      <Ionicons name="globe-outline" size={24} color={colors.textHeading} />
+      <Text style={[styles.wordmark, { color: colors.textHeading }]}>
+        passport
+      </Text>
+      <Text style={[styles.registered, { color: colors.textHeading }]}>®</Text>
     </View>
   );
 }
@@ -25,10 +29,8 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '400',
     lineHeight: 36,
-    color: colors.primary,
   },
   registered: {
     ...typography.caption,
-    color: colors.primary,
   },
 });

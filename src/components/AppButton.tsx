@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, typography, useAppTheme } from '../theme';
 
 export type AppButtonVariant = 'primary' | 'secondary' | 'outline';
 
@@ -43,10 +43,44 @@ export function AppButton({
   style,
   accessibilityLabel,
 }: AppButtonProps) {
+  const { colors } = useAppTheme();
   const isDisabled = disabled || loading;
 
-  const contentColor =
-    variant === 'primary' ? colors.card : colors.primary;
+  const contentColor = disabled
+    ? colors.textDisabled
+    : variant === 'primary'
+      ? colors.actionOnPrimary
+      : variant === 'secondary'
+        ? colors.actionSecondaryText
+        : colors.actionPrimary;
+
+  const getVariantStyle = (): ViewStyle => {
+    if (disabled && variant === 'primary') {
+      return { backgroundColor: colors.actionDisabled };
+    }
+    if (variant === 'primary') {
+      return { backgroundColor: colors.actionPrimary };
+    }
+    if (variant === 'secondary') {
+      return {
+        backgroundColor: colors.actionSecondaryBackground,
+        borderWidth: 1,
+        borderColor: colors.borderDefault,
+      };
+    }
+    return {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: colors.actionPrimary,
+    };
+  };
+
+  const getPressedStyle = (): ViewStyle => {
+    if (variant === 'primary') {
+      return { backgroundColor: colors.actionPressed };
+    }
+    return { backgroundColor: colors.actionSecondaryPressed };
+  };
 
   const renderIcon = () => {
     if (icon) {
@@ -70,9 +104,9 @@ export function AppButton({
       style={({ pressed }) => [
         styles.base,
         fullWidth && styles.fullWidth,
-        variantStyles[variant],
-        pressed && !isDisabled && pressedVariantStyles[variant],
-        disabled && styles.disabled,
+        getVariantStyle(),
+        pressed && !isDisabled && getPressedStyle(),
+        disabled && variant !== 'primary' && styles.disabled,
         style,
       ]}
     >
@@ -117,33 +151,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
-  },
-});
-
-const variantStyles = StyleSheet.create({
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.ivory,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-});
-
-const pressedVariantStyles = StyleSheet.create({
-  primary: {
-    backgroundColor: colors.deep,
-  },
-  secondary: {
-    backgroundColor: colors.sage,
-  },
-  outline: {
-    backgroundColor: colors.sage,
   },
 });

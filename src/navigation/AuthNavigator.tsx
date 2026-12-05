@@ -2,7 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../features/auth/screens/RegisterScreen';
-import { colors } from '../theme';
+import { useAppTheme } from '../theme';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -12,12 +12,14 @@ export type AuthStackParamList = {
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 export function AuthNavigator() {
+  const { colors } = useAppTheme();
+
   return (
     <Stack.Navigator
       initialRouteName="Login"
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.ivory },
+        contentStyle: { backgroundColor: colors.backgroundPrimary },
       }}
     >
       <Stack.Screen name="Login" component={LoginScreen} />

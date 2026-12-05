@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RootState } from '../src/app/store';
 import authReducer from '../src/features/auth/authSlice';
 import countriesReducer from '../src/features/countries/countriesSlice';
+import themeReducer from '../src/features/theme/themeSlice';
 import favouritesReducer, {
   addFavourite,
   hydrateFavouritesThunk,
@@ -27,6 +28,7 @@ function createTestStore() {
       auth: authReducer,
       countries: countriesReducer,
       favourites: favouritesReducer,
+      theme: themeReducer,
     },
   });
 }

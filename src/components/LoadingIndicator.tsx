@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography, useAppTheme } from '../theme';
 
 export interface LoadingIndicatorProps {
   size?: 'small' | 'large';
@@ -20,25 +20,35 @@ export interface LoadingIndicatorProps {
 
 export function LoadingIndicator({
   size = 'large',
-  color = colors.primary,
+  color,
   message,
   layout = 'vertical',
   fullScreen = false,
   style,
 }: LoadingIndicatorProps) {
+  const { colors } = useAppTheme();
+  const spinnerColor = color ?? colors.actionPrimary;
+
   return (
     <View
       style={[
         styles.container,
         layout === 'horizontal' && styles.horizontal,
-        fullScreen && styles.fullScreen,
+        fullScreen && [
+          styles.fullScreen,
+          { backgroundColor: colors.backgroundPrimary },
+        ],
         style,
       ]}
       accessibilityRole="progressbar"
       accessibilityLabel={message ?? 'Loading'}
     >
-      <ActivityIndicator size={size} color={color} />
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <ActivityIndicator size={size} color={spinnerColor} />
+      {message ? (
+        <Text style={[styles.message, { color: colors.textSecondary }]}>
+          {message}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -55,11 +65,9 @@ const styles = StyleSheet.create({
   },
   fullScreen: {
     flex: 1,
-    backgroundColor: colors.ivory,
   },
   message: {
     ...typography.label,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

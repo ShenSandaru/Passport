@@ -1,26 +1,29 @@
-import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppCard, ScreenContainer } from '../../../components';
-import { colors, fontFamilies, radius, spacing, typography } from '../../../theme';
+import {
+  fontFamilies,
+  radius,
+  spacing,
+  typography,
+  useAppTheme,
+} from '../../../theme';
 import { logoutThunk, selectAuthUser } from '../../auth/authSlice';
 import { SAMPLE_PROFILE } from '../../countries/data/sampleCountries';
 import {
   selectFavouriteCount,
   selectFavouriteRegionsCount,
 } from '../../favourites/favouritesSlice';
+import { toggleThemeMode } from '../../theme/themeSlice';
 
 export function ProfileScreen() {
+  const { colors, isDark } = useAppTheme();
   const dispatch = useAppDispatch();
   const authUser = useAppSelector(selectAuthUser);
   const savedCount = useAppSelector(selectFavouriteCount);
   const regionsExplored = useAppSelector(selectFavouriteRegionsCount);
-
-  const [themePreference, setThemePreference] = useState<'Light' | 'Dark'>(
-    'Light',
-  );
 
   const displayName = authUser
     ? `${authUser.firstName} ${authUser.lastName}`.trim() || authUser.username
@@ -31,12 +34,7 @@ export function ProfileScreen() {
     : SAMPLE_PROFILE.handle;
 
   const displayEmail = authUser?.email || SAMPLE_PROFILE.email;
-
   const avatarSource = SAMPLE_PROFILE.avatar;
-
-  const handleToggleTheme = () => {
-    setThemePreference((prev) => (prev === 'Light' ? 'Dark' : 'Light'));
-  };
 
   return (
     <ScreenContainer
@@ -45,8 +43,12 @@ export function ProfileScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.headingBlock}>
-        <Text style={styles.eyebrow}>A WORLD OF POSSIBILITY</Text>
-        <Text style={styles.title}>Your Passport</Text>
+        <Text style={[styles.eyebrow, { color: colors.textMuted }]}>
+          A WORLD OF POSSIBILITY
+        </Text>
+        <Text style={[styles.title, { color: colors.textHeading }]}>
+          Your Passport
+        </Text>
       </View>
 
       <View style={styles.identity}>
@@ -56,38 +58,79 @@ export function ProfileScreen() {
           resizeMode="cover"
           accessibilityLabel={displayName}
         />
-        <Text style={styles.name}>{displayName}</Text>
-        <Text style={styles.handle}>{displayHandle}</Text>
-        <Text style={styles.email}>{displayEmail}</Text>
+        <Text style={[styles.name, { color: colors.textHeading }]}>
+          {displayName}
+        </Text>
+        <Text style={[styles.handle, { color: colors.textSecondary }]}>
+          {displayHandle}
+        </Text>
+        <Text style={[styles.email, { color: colors.textMuted }]}>
+          {displayEmail}
+        </Text>
       </View>
 
-      <View style={styles.statsCard}>
+      <View
+        style={[
+          styles.statsCard,
+          { backgroundColor: colors.statsCardBackground },
+        ]}
+      >
         <View style={styles.statColumn}>
-          <Text style={styles.statValue}>{savedCount}</Text>
-          <Text style={styles.statLabel}>Saved countries</Text>
+          <Text style={[styles.statValue, { color: colors.statsCardText }]}>
+            {savedCount}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.statsCardLabel }]}>
+            Saved countries
+          </Text>
         </View>
 
         <View style={styles.statColumn}>
-          <Text style={styles.statValue}>{regionsExplored}</Text>
-          <Text style={styles.statLabel}>Regions explored</Text>
+          <Text style={[styles.statValue, { color: colors.statsCardText }]}>
+            {regionsExplored}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.statsCardLabel }]}>
+            Regions explored
+          </Text>
         </View>
       </View>
 
       <View style={styles.settingsSection}>
-        <Text style={styles.settingsTitle}>Settings</Text>
+        <Text style={[styles.settingsTitle, { color: colors.textHeading }]}>
+          Settings
+        </Text>
 
         <AppCard
           padding={16}
           shadow="none"
-          bordered={false}
-          onPress={handleToggleTheme}
-          accessibilityLabel="Theme preference"
-          style={styles.settingRow}
+          bordered={isDark}
+          onPress={() => dispatch(toggleThemeMode())}
+          accessibilityLabel={`Theme preference: ${isDark ? 'Dark' : 'Light'}`}
+          style={[
+            styles.settingRow,
+            isDark && { borderColor: colors.actionPrimary },
+          ]}
         >
-          <Ionicons name="sunny-outline" size={24} color={colors.primary} />
-          <Text style={styles.settingLabel}>Theme preference</Text>
-          <Text style={styles.settingValue}>{themePreference}</Text>
-          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+          <Ionicons
+            name="sunny-outline"
+            size={24}
+            color={colors.iconPrimary}
+          />
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+            Theme preference
+          </Text>
+          <Text
+            style={[
+              styles.settingValue,
+              { color: isDark ? colors.actionPrimary : colors.textSecondary },
+            ]}
+          >
+            {isDark ? '✓ Dark' : 'Light'}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={colors.iconPrimary}
+          />
         </AppCard>
 
         <AppCard
@@ -101,11 +144,19 @@ export function ProfileScreen() {
           <Ionicons
             name="information-circle-outline"
             size={24}
-            color={colors.primary}
+            color={colors.iconPrimary}
           />
-          <Text style={styles.settingLabel}>About Passport</Text>
-          <Text style={styles.settingValue}>{SAMPLE_PROFILE.appVersion}</Text>
-          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+            About Passport
+          </Text>
+          <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
+            {SAMPLE_PROFILE.appVersion}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={colors.iconPrimary}
+          />
         </AppCard>
       </View>
 
@@ -128,11 +179,9 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   title: {
     ...typography.display,
-    color: colors.primary,
   },
   identity: {
     alignItems: 'center',
@@ -149,19 +198,15 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '400',
     lineHeight: 34,
-    color: colors.primary,
   },
   handle: {
     ...typography.label,
-    color: colors.textSecondary,
   },
   email: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   statsCard: {
     flexDirection: 'row',
-    backgroundColor: colors.sage,
     borderRadius: radius.md,
     height: 98,
     alignItems: 'center',
@@ -177,14 +222,12 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: '400',
     lineHeight: 40,
-    color: colors.primary,
   },
   statLabel: {
     fontFamily: fontFamilies.body,
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
-    color: colors.primary,
   },
   settingsSection: {
     gap: spacing[8],
@@ -194,7 +237,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '400',
     lineHeight: 28,
-    color: colors.primary,
   },
   settingRow: {
     minHeight: 62,
@@ -208,13 +250,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors.text,
   },
   settingValue: {
     fontFamily: fontFamilies.body,
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
-    color: colors.textSecondary,
   },
 });
