@@ -5,20 +5,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppCard, ScreenContainer } from '../../../components';
 import { colors, fontFamilies, radius, spacing, typography } from '../../../theme';
 import { useMockFavourites } from '../../countries/data/MockFavouritesContext';
-import {
-  SAMPLE_COUNTRIES,
-  SAMPLE_PROFILE,
-} from '../../countries/data/sampleCountries';
+import { SAMPLE_PROFILE } from '../../countries/data/sampleCountries';
 
 export function ProfileScreen() {
   const [themePreference, setThemePreference] = useState<'Light' | 'Dark'>(
     'Light',
   );
-  const { favouriteIds } = useMockFavourites();
+  const { countries, favouriteIds } = useMockFavourites();
 
   const savedCountries = useMemo(
-    () => SAMPLE_COUNTRIES.filter((country) => favouriteIds.includes(country.id)),
-    [favouriteIds],
+    () => countries.filter((country) => favouriteIds.includes(country.id)),
+    [countries, favouriteIds],
   );
 
   const regionsExplored = useMemo(

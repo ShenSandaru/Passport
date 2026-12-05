@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -9,7 +10,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppButton, AppCard, ScreenContainer } from '../../../components';
+import {
+  AppButton,
+  AppCard,
+  LoadingIndicator,
+  ScreenContainer,
+} from '../../../components';
 import type { MainStackParamList } from '../../../navigation/mainTypes';
 import {
   colors,
@@ -19,8 +25,10 @@ import {
   spacing,
   typography,
 } from '../../../theme';
+import type { Country } from '../../../types/country';
+import { EmptyState } from '../components/EmptyState';
+import { CountriesApiError, fetchCountryByCode } from '../countriesApi';
 import { useMockFavourites } from '../data/MockFavouritesContext';
-import { SAMPLE_COUNTRIES } from '../data/sampleCountries';
 
 type CountryDetailsScreenProps = NativeStackScreenProps<
   MainStackParamList,
@@ -34,12 +42,7 @@ interface FactItemProps {
 
 function FactCard({ label, value }: FactItemProps) {
   return (
-    <AppCard
-      padding={12}
-      shadow="none"
-      bordered
-      style={styles.factCard}
-    >
+    <AppCard padding={12} shadow="none" bordered style={styles.factCard}>
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
     </AppCard>
@@ -50,11 +53,88 @@ export function CountryDetailsScreen({
   navigation,
   route,
 }: CountryDetailsScreenProps) {
-  const country =
-    SAMPLE_COUNTRIES.find((item) => item.id === route.params.countryId) ??
-    SAMPLE_COUNTRIES[0];
+  const { countryId, country: initialCountry } = route.params;
+  const { countries, isFavourite, toggleFavourite } = useMockFavourites();
 
-  const { isFavourite, toggleFavourite } = useMockFavourites();
+  const cachedCountry = useMemo(
+    () => initialCountry ?? countries.find((item) => item.id === countryId),
+    [initialCountry, countries, countryId],
+  );
+
+  const [country, setCountry] = useState<Country | null>(cachedCountry ?? null);
+  const [isLoading, setIsLoading] = useState(!cachedCountry);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    fetchCountryByCode(countryId)
+      .then((fullCountry) => {
+        if (!isCancelled) {
+          setCountry(fullCountry);
+          setErrorMessage(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled && !cachedCountry) {
+          if (error instanceof CountriesApiError) {
+            setErrorMessage(error.message);
+          } else {
+            setErrorMessage('Unable to load country details.');
+          }
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [countryId, cachedCountry, reloadKey]);
+
+  const handleRetry = () => {
+    setErrorMessage(null);
+    setIsLoading(true);
+    setReloadKey((prev) => prev + 1);
+  };
+
+  const borderLabels = useMemo(() => {
+    if (!country) {
+      return [];
+    }
+
+    const byCode = new Map(countries.map((item) => [item.id, item]));
+    return country.borders.map((code) => {
+      const match = byCode.get(code);
+      return match ? `${match.flag}  ${match.name}` : code;
+    });
+  }, [country, countries]);
+
+  if (isLoading && !country) {
+    return (
+      <ScreenContainer padded={false} edges={['top', 'bottom', 'left', 'right']}>
+        <LoadingIndicator fullScreen message="Loading country details..." />
+      </ScreenContainer>
+    );
+  }
+
+  if (!country) {
+    return (
+      <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
+        <EmptyState
+          title="A little detour"
+          subtitle={errorMessage ?? 'We couldn’t load this destination.'}
+          actionLabel="Retry"
+          onAction={handleRetry}
+        />
+      </ScreenContainer>
+    );
+  }
+
   const saved = isFavourite(country.id);
 
   return (
@@ -147,15 +227,15 @@ export function CountryDetailsScreen({
             </View>
 
             <Text style={styles.footnote}>
-              {`*Population estimate, 2024. Region: ${country.region} · ${country.subregion}.`}
+              {`Region: ${country.region} · ${country.subregion}.`}
             </Text>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Border countries</Text>
-            {country.borders.length === 0 ? (
+            {borderLabels.length === 0 ? (
               <Text style={styles.borderEmptyText}>
-                {`An island nation, ${country.name} has no land borders.`}
+                {`${country.name} has no land borders.`}
               </Text>
             ) : (
               <ScrollView
@@ -163,7 +243,7 @@ export function CountryDetailsScreen({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.nearbyList}
               >
-                {country.borders.map((border) => (
+                {borderLabels.map((border) => (
                   <View key={border} style={styles.nearbyCard}>
                     <Text style={styles.nearbyText}>{border}</Text>
                   </View>
@@ -340,6 +420,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[16],
     backgroundColor: colors.card,
     borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

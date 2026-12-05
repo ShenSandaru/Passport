@@ -10,21 +10,18 @@ import type {
   MainTabParamList,
 } from '../../../navigation/mainTypes';
 import { colors, fontFamilies, spacing, typography } from '../../../theme';
+import type { Country } from '../../../types/country';
 import { CountryCard } from '../../countries/components/CountryCard';
 import { EmptyState } from '../../countries/components/EmptyState';
 import { useMockFavourites } from '../../countries/data/MockFavouritesContext';
-import {
-  SAMPLE_COUNTRIES,
-  type SampleCountry,
-} from '../../countries/data/sampleCountries';
 
 type FavouritesScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Favourites'>,
   NativeStackScreenProps<MainStackParamList>
 >;
 
-function chunkIntoPairs(items: SampleCountry[]): SampleCountry[][] {
-  const rows: SampleCountry[][] = [];
+function chunkIntoPairs(items: Country[]): Country[][] {
+  const rows: Country[][] = [];
   for (let i = 0; i < items.length; i += 2) {
     rows.push(items.slice(i, i + 2));
   }
@@ -32,11 +29,11 @@ function chunkIntoPairs(items: SampleCountry[]): SampleCountry[][] {
 }
 
 export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
-  const { favouriteIds, toggleFavourite } = useMockFavourites();
+  const { countries, favouriteIds, toggleFavourite } = useMockFavourites();
 
   const savedCountries = useMemo(
-    () => SAMPLE_COUNTRIES.filter((country) => favouriteIds.includes(country.id)),
-    [favouriteIds],
+    () => countries.filter((country) => favouriteIds.includes(country.id)),
+    [countries, favouriteIds],
   );
 
   const regionCount = useMemo(
@@ -94,6 +91,7 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
                     onPress={() =>
                       navigation.navigate('CountryDetails', {
                         countryId: country.id,
+                        country,
                       })
                     }
                     onToggleFavourite={() => toggleFavourite(country.id)}

@@ -19,6 +19,7 @@ import {
   spacing,
   typography,
 } from '../../../theme';
+import { AuthApiError, getCurrentUser, loginUser } from '../authApi';
 import { PassportWordmark } from '../components/PassportWordmark';
 
 type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -36,6 +37,9 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<LoginFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
 
   const validate = (): boolean => {
     const nextErrors: LoginFormErrors = {};
@@ -58,8 +62,33 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSignIn = () => {
-    validate();
+  const handleSignIn = async () => {
+    setApiError(null);
+    setWelcomeBanner(null);
+
+    if (!validate()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const loginData = await loginUser({
+        username: identifier,
+        password,
+      });
+      const currentUser = await getCurrentUser(loginData.accessToken);
+      setWelcomeBanner(
+        `Signed in as ${currentUser.firstName} ${currentUser.lastName} (@${currentUser.username}).`,
+      );
+    } catch (error) {
+      if (error instanceof AuthApiError) {
+        setApiError(error.message);
+      } else {
+        setApiError('Something went wrong while signing in. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -151,7 +180,23 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
         </Pressable>
       </View>
 
-      <AppButton title="Sign In" onPress={handleSignIn} />
+      {apiError ? (
+        <View style={styles.errorBanner} accessibilityRole="alert">
+          <Text style={styles.errorBannerText}>{apiError}</Text>
+        </View>
+      ) : null}
+
+      {welcomeBanner ? (
+        <View style={styles.successBanner} accessibilityRole="alert">
+          <Text style={styles.successBannerText}>{welcomeBanner}</Text>
+        </View>
+      ) : null}
+
+      <AppButton
+        title="Sign In"
+        loading={isSubmitting}
+        onPress={handleSignIn}
+      />
 
       <View style={styles.footer}>
         <Text style={styles.footerPrompt}>Don’t have an account?</Text>
@@ -244,6 +289,26 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   forgotPasswordText: {
+    ...typography.label,
+    color: colors.primary,
+  },
+  errorBanner: {
+    backgroundColor: '#F3E4E0',
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing[12],
+    paddingVertical: spacing[12],
+  },
+  errorBannerText: {
+    ...typography.label,
+    color: colors.error,
+  },
+  successBanner: {
+    backgroundColor: colors.sage,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing[12],
+    paddingVertical: spacing[12],
+  },
+  successBannerText: {
     ...typography.label,
     color: colors.primary,
   },

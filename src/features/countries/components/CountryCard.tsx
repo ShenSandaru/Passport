@@ -2,10 +2,10 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, layout, radius, spacing, typography } from '../../../theme';
-import type { SampleCountry } from '../data/sampleCountries';
+import type { Country } from '../../../types/country';
 
 export interface CountryCardProps {
-  country: SampleCountry;
+  country: Country;
   isFavourite: boolean;
   onPress: () => void;
   onToggleFavourite: () => void;

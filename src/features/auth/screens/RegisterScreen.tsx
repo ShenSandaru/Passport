@@ -8,9 +8,11 @@ import {
   colors,
   fontFamilies,
   layout,
+  radius,
   spacing,
   typography,
 } from '../../../theme';
+import { AuthApiError, registerUser } from '../authApi';
 import { PassportWordmark } from '../components/PassportWordmark';
 
 type RegisterScreenProps = NativeStackScreenProps<
@@ -36,6 +38,9 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<RegisterFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const clearFieldError = (field: keyof RegisterFormErrors) => {
     if (errors[field]) {
@@ -70,8 +75,39 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleCreateAccount = () => {
-    validate();
+  const handleCreateAccount = async () => {
+    setApiError(null);
+    setSuccessMessage(null);
+
+    if (!validate()) {
+      return;
+    }
+
+    const nameParts = fullName.trim().split(/\s+/);
+    const firstName = nameParts[0] ?? '';
+    const lastName = nameParts.slice(1).join(' ');
+
+    setIsSubmitting(true);
+    try {
+      const created = await registerUser({
+        firstName,
+        lastName,
+        username,
+        email,
+        password,
+      });
+      setSuccessMessage(
+        `Account created for ${created.firstName} (@${created.username}). Note: DummyJSON simulates registration and does not persist new accounts.`,
+      );
+    } catch (error) {
+      if (error instanceof AuthApiError) {
+        setApiError(error.message);
+      } else {
+        setApiError('Registration failed. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -171,7 +207,23 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         {'By joining, you agree to our Terms of Service\nand Privacy Policy.'}
       </Text>
 
-      <AppButton title="Create Account" onPress={handleCreateAccount} />
+      {apiError ? (
+        <View style={styles.errorBanner} accessibilityRole="alert">
+          <Text style={styles.errorBannerText}>{apiError}</Text>
+        </View>
+      ) : null}
+
+      {successMessage ? (
+        <View style={styles.successBanner} accessibilityRole="alert">
+          <Text style={styles.successBannerText}>{successMessage}</Text>
+        </View>
+      ) : null}
+
+      <AppButton
+        title="Create Account"
+        loading={isSubmitting}
+        onPress={handleCreateAccount}
+      />
 
       <View style={styles.footer}>
         <Text style={styles.footerPrompt}>Already have an account?</Text>
@@ -213,6 +265,26 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  errorBanner: {
+    backgroundColor: '#F3E4E0',
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing[12],
+    paddingVertical: spacing[12],
+  },
+  errorBannerText: {
+    ...typography.label,
+    color: colors.error,
+  },
+  successBanner: {
+    backgroundColor: colors.sage,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing[12],
+    paddingVertical: spacing[12],
+  },
+  successBannerText: {
+    ...typography.label,
+    color: colors.primary,
   },
   footer: {
     minHeight: layout.touchTarget,

@@ -1,0 +1,51 @@
+import type { ImageSourcePropType } from 'react-native';
+
+export type RegionName =
+  | 'Africa'
+  | 'Americas'
+  | 'Asia'
+  | 'Europe'
+  | 'Oceania'
+  | 'Antarctic';
+
+export type RegionFilter =
+  | 'All'
+  | 'Africa'
+  | 'Americas'
+  | 'Asia'
+  | 'Europe'
+  | 'Oceania';
+
+export const REGION_FILTERS: RegionFilter[] = [
+  'All',
+  'Africa',
+  'Americas',
+  'Asia',
+  'Europe',
+  'Oceania',
+];
+
+export interface NearbyCountry {
+  flag: string;
+  name: string;
+}
+
+export interface Country {
+  id: string;
+  name: string;
+  officialName: string;
+  flag: string;
+  flagImageUrl?: string;
+  capital: string;
+  region: string;
+  subregion: string;
+  population: string;
+  area: string;
+  currency: string;
+  languages: string;
+  timeZone: string;
+  about: string;
+  borders: string[];
+  nearbyCountries?: NearbyCountry[];
+  image: ImageSourcePropType;
+}
