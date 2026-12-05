@@ -8,7 +8,8 @@ import { Provider } from 'react-redux';
 
 import { store } from './src/app/store';
 import { LoadingIndicator } from './src/components';
-import { AuthNavigator } from './src/navigation/AuthNavigator';
+// Temporary preview: switch back to AuthNavigator from './src/navigation/AuthNavigator' when needed
+import { MainNavigator } from './src/navigation/MainNavigator';
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
@@ -29,7 +30,7 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <NavigationContainer>
-          <AuthNavigator />
+          <MainNavigator />
         </NavigationContainer>
         <StatusBar style="dark" />
       </SafeAreaProvider>
