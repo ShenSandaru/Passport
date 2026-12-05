@@ -128,9 +128,7 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     [allCountries],
   );
 
-  const avatarSource = authUser?.image
-    ? { uri: authUser.image }
-    : SAMPLE_PROFILE.avatar;
+  const avatarSource = SAMPLE_PROFILE.avatar;
 
   const greetingName = authUser?.firstName || 'Explorer';
   const isLoading = status === 'loading' || searchStatus === 'loading';

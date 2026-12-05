@@ -32,9 +32,7 @@ export function ProfileScreen() {
 
   const displayEmail = authUser?.email || SAMPLE_PROFILE.email;
 
-  const avatarSource = authUser?.image
-    ? { uri: authUser.image }
-    : SAMPLE_PROFILE.avatar;
+  const avatarSource = SAMPLE_PROFILE.avatar;
 
   const handleToggleTheme = () => {
     setThemePreference((prev) => (prev === 'Light' ? 'Dark' : 'Light'));
