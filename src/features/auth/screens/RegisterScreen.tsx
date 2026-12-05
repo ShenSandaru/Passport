@@ -21,22 +21,15 @@ import {
   selectRegisterStatus,
 } from '../authSlice';
 import { PassportWordmark } from '../components/PassportWordmark';
+import {
+  validateRegisterForm,
+  type RegisterFormErrors,
+} from '../validation';
 
 type RegisterScreenProps = NativeStackScreenProps<
   AuthStackParamList,
   'Register'
 >;
-
-interface RegisterFormErrors {
-  fullName?: string;
-  username?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-}
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const dispatch = useAppDispatch();
@@ -65,28 +58,13 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   };
 
   const validate = (): boolean => {
-    const nextErrors: RegisterFormErrors = {};
-
-    if (!fullName.trim()) {
-      nextErrors.fullName = 'Please enter your full name.';
-    }
-
-    if (!username.trim()) {
-      nextErrors.username = 'Please enter a username.';
-    }
-
-    if (!email.trim() || !EMAIL_REGEX.test(email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = 'Use at least 8 characters.';
-    }
-
-    if (!confirmPassword || confirmPassword !== password) {
-      nextErrors.confirmPassword = 'Your passwords don’t match.';
-    }
-
+    const nextErrors = validateRegisterForm({
+      fullName,
+      username,
+      email,
+      password,
+      confirmPassword,
+    });
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };

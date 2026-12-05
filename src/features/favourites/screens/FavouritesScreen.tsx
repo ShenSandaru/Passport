@@ -137,8 +137,10 @@ const styles = StyleSheet.create({
   },
   countRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing[8],
   },
   countText: {
     ...typography.body,

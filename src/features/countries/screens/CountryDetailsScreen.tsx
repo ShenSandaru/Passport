@@ -334,6 +334,7 @@ const styles = StyleSheet.create({
   regionText: {
     ...typography.caption,
     color: colors.textSecondary,
+    flexShrink: 1,
   },
   countryName: {
     fontFamily: fontFamilies.heading,

@@ -8,6 +8,21 @@ import { SAMPLE_COUNTRIES } from './data/sampleCountries';
  * and `/alpha/{code}`.
  */
 const COUNTRIES_API_BASE_URL = 'https://www.apicountries.com';
+const COUNTRIES_TIMEOUT_MS = 12000;
+
+async function fetchWithTimeout(
+  url: string,
+  timeoutMs = COUNTRIES_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export interface ApiCountryFlags {
   png?: string;
@@ -276,7 +291,7 @@ export async function fetchAllCountries(): Promise<Country[]> {
   let response: Response;
 
   try {
-    response = await fetch(`${COUNTRIES_API_BASE_URL}/countries`);
+    response = await fetchWithTimeout(`${COUNTRIES_API_BASE_URL}/countries`);
   } catch {
     throw new CountriesApiError(
       'We couldn’t load your destinations. Please check your internet connection.',
@@ -315,7 +330,7 @@ export async function searchCountriesByName(name: string): Promise<Country[]> {
   let response: Response;
 
   try {
-    response = await fetch(
+    response = await fetchWithTimeout(
       `${COUNTRIES_API_BASE_URL}/name/${encodeURIComponent(query)}`,
     );
   } catch {
@@ -353,7 +368,7 @@ export async function fetchCountryByCode(code: string): Promise<Country> {
   let response: Response;
 
   try {
-    response = await fetch(
+    response = await fetchWithTimeout(
       `${COUNTRIES_API_BASE_URL}/alpha/${encodeURIComponent(code)}`,
     );
   } catch {

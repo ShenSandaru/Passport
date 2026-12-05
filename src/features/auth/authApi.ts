@@ -1,4 +1,23 @@
 const DUMMYJSON_BASE_URL = 'https://dummyjson.com';
+const DEFAULT_AUTH_TIMEOUT_MS = 10000;
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = DEFAULT_AUTH_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export interface LoginRequest {
   username: string;
@@ -70,7 +89,7 @@ export async function loginUser({
   let response: Response;
 
   try {
-    response = await fetch(`${DUMMYJSON_BASE_URL}/auth/login`, {
+    response = await fetchWithTimeout(`${DUMMYJSON_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -116,27 +135,25 @@ export async function getCurrentUser(
   accessToken: string,
   timeoutMs = 8000,
 ): Promise<AuthUser> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
   let response: Response;
 
   try {
-    response = await fetch(`${DUMMYJSON_BASE_URL}/auth/me`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
+    response = await fetchWithTimeout(
+      `${DUMMYJSON_BASE_URL}/auth/me`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       },
-      signal: controller.signal,
-    });
+      timeoutMs,
+    );
   } catch {
     throw new AuthApiError(
       'Unable to connect. Please check your internet connection and try again.',
       undefined,
       true,
     );
-  } finally {
-    clearTimeout(timeoutId);
   }
 
   if (!response.ok) {
@@ -164,7 +181,7 @@ export async function registerUser(
   let response: Response;
 
   try {
-    response = await fetch(`${DUMMYJSON_BASE_URL}/users/add`, {
+    response = await fetchWithTimeout(`${DUMMYJSON_BASE_URL}/users/add`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

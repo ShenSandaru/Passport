@@ -27,15 +27,10 @@ import {
   selectAuthStatus,
 } from '../authSlice';
 import { PassportWordmark } from '../components/PassportWordmark';
+import { validateLoginForm, type LoginFormErrors } from '../validation';
 
 type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
-interface LoginFormErrors {
-  identifier?: string;
-  password?: string;
-}
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const loginHeroImage = require('../../../../assets/images/login-hero.png');
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
@@ -50,22 +45,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const [errors, setErrors] = useState<LoginFormErrors>({});
 
   const validate = (): boolean => {
-    const nextErrors: LoginFormErrors = {};
-    const trimmedIdentifier = identifier.trim();
-
-    if (!trimmedIdentifier) {
-      nextErrors.identifier = 'Please enter your email or username.';
-    } else if (
-      trimmedIdentifier.includes('@') &&
-      !EMAIL_REGEX.test(trimmedIdentifier)
-    ) {
-      nextErrors.identifier = 'Please enter a valid email address.';
-    }
-
-    if (!password) {
-      nextErrors.password = 'Please enter your password.';
-    }
-
+    const nextErrors = validateLoginForm({ identifier, password });
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
