@@ -9,9 +9,9 @@ It pairs an editorial travel-companion aesthetic (Light Mode & Figma-approved Da
 
 - **Authentication & Session Persistence**: Login via DummyJSON (`POST /auth/login` + `GET /auth/me`), simulated registration (`POST /users/add`), client-side form validation, encrypted token storage in `expo-secure-store`, automatic startup session restoration, and clean logout.
 - **Explore with Infinite Scroll (Assigned Twist)**: Two-column virtualized `FlatList` loading 20 countries at a time with `onEndReached`, loading-more footer, end-of-list indicator, pull-to-refresh (`RefreshControl`), debounced search, and horizontal region filters (`All`, `Africa`, `Americas`, `Asia`, `Europe`, `Oceania`).
-- **Country Details**: Full-bleed destination hero photograph, secondary flag & subregion header, official name, About overview, 2×3 "At a glance" fact grid (capital, population, area, currency, languages, time zone), border countries / nearby nations, and sticky favourite toggle.
+- **Country Details**: Full-bleed destination hero photograph, secondary flag & subregion header, official name, About overview, 2×3 "At a glance" fact grid (capital, population, area, currency, languages, time zone), clickable border countries and "Across the sea" neighbours, and sticky favourite toggle.
 - **Favourites (Wishlist)**: Add/remove favourites from Explore, Country Details, or Favourites, synced via Redux Toolkit and persisted across restarts in `AsyncStorage`, with live region counts and an empty wishlist state.
-- **Profile & Theme Switching**: Displays the signed-in user's name, `@username`, email, saved-country & explored-region statistics, instant Light/Dark theme switching (persisted in `AsyncStorage`), app version, and Logout.
+- **Profile, Edit Profile & Theme Switching**: Displays the signed-in user's circular framed avatar, name, `@username`, email, saved-country & explored-region statistics, an **Edit profile** modal (persisted per user in `AsyncStorage`), instant Light/Dark theme switching (persisted in `AsyncStorage`), app version, and Logout.
 - **Dynamic Destination Photography (Unsplash)**: Lazy-loaded landscape photography via a standalone Cloudflare Worker proxy, with in-memory + 7-day persistent caching, request deduplication, rate-limit handling, loop-safe fallbacks, and clickable Unsplash photographer attribution.
 
 ---
@@ -32,7 +32,7 @@ It pairs an editorial travel-companion aesthetic (Light Mode & Figma-approved Da
 - **State Management**: Redux Toolkit (`@reduxjs/toolkit`, `react-redux`)
 - **Navigation**: React Navigation (`@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`)
 - **Icons & Typography**: `@expo/vector-icons` (`Feather`), `@expo-google-fonts/playfair-display`, `@expo-google-fonts/inter`, `expo-font`
-- **Persistence**: `expo-secure-store` (auth token) and `@react-native-async-storage/async-storage` (favourites, theme, image cache)
+- **Persistence**: `expo-secure-store` (auth token) and `@react-native-async-storage/async-storage` (favourites, theme, profile overrides, image cache)
 - **Image Proxy**: Cloudflare Worker (`workers/unsplash-image-proxy/`) → Unsplash Search Photos API
 - **Testing & Quality**: Jest (`jest-expo`), ESLint (`eslint-config-expo`), TypeScript (`tsc --noEmit`)
 
@@ -41,6 +41,61 @@ It pairs an editorial travel-companion aesthetic (Light Mode & Figma-approved Da
 ## Architecture Overview
 
 Passport follows a **feature-based architecture** with strict separation between UI screens, reusable components, API services, Redux slices, and device storage:
+
+```mermaid
+flowchart TD
+    subgraph UI["Presentation & Navigation Layer"]
+        Nav["RootNavigator (AuthStack / MainTabs + CountryDetails)"]
+        Screens["Screens: Login, Register, Explore, CountryDetails, Favourites, Profile"]
+        SharedUI["Shared Components & Semantic Theme (Light / Dark)"]
+        Nav --> Screens
+        Screens --> SharedUI
+    end
+
+    subgraph State["Redux Toolkit Store (src/app/store.ts)"]
+        AuthSlice["authSlice (Session & Profile Edits)"]
+        CountriesSlice["countriesSlice (List, Search, Region, Pagination)"]
+        FavSlice["favouritesSlice (Saved Country IDs)"]
+        ThemeSlice["themeSlice (Light / Dark Mode)"]
+        Middleware["createListenerMiddleware (Side-Effect Persistence)"]
+    end
+
+    subgraph Services["Service & Data Layer"]
+        AuthAPI["authApi.ts"]
+        CountriesAPI["countriesApi.ts"]
+        ImageSvc["countryImageService.ts + useCountryImage"]
+    end
+
+    subgraph Storage["Device Storage (src/storage/)"]
+        SecureStore["expo-secure-store (Auth Token)"]
+        AsyncStorage["AsyncStorage (Favourites, Theme, Profile Overrides, 7-Day Image Cache)"]
+    end
+
+    subgraph External["External APIs & Edge Proxy"]
+        DummyJSON["DummyJSON Auth API"]
+        APICountries["APICountries REST API"]
+        CFWorker["Cloudflare Worker (unsplash-image-proxy)"]
+        Unsplash["Unsplash Search Photos API"]
+        CFWorker -->|"Server-side Client-ID + 24h Edge Cache"| Unsplash
+    end
+
+    Screens -->|"Dispatch Thunks & Actions"| State
+    State -->|"Memoized Selectors"| Screens
+
+    AuthSlice --> AuthAPI
+    AuthSlice --> SecureStore
+    AuthSlice --> AsyncStorage
+    CountriesSlice --> CountriesAPI
+    Screens --> ImageSvc
+    ImageSvc --> AsyncStorage
+    FavSlice --> Middleware
+    ThemeSlice --> Middleware
+    Middleware --> AsyncStorage
+
+    AuthAPI --> DummyJSON
+    CountriesAPI --> APICountries
+    ImageSvc -->|"EXPO_PUBLIC_IMAGE_PROXY_URL"| CFWorker
+```
 
 - **UI Layer (`src/components/`, `src/features/*/screens/`)**: Consumes semantic theme tokens via `useAppTheme()` and dispatches typed Redux actions via `useAppDispatch` / `useAppSelector`. No direct `AsyncStorage` or `SecureStore` calls inside screens.
 - **State Layer (`src/app/store.ts`, `src/features/*/*Slice.ts`)**: Centralized Redux Toolkit store with `auth`, `countries`, `favourites`, and `theme` slices, async thunks, memoized `createSelector` queries, and a `createListenerMiddleware` for side-effect persistence.
@@ -54,7 +109,8 @@ Passport follows a **feature-based architecture** with strict separation between
 ```text
 Passport/
 ├── App.tsx                                 # Providers, font loading, startup hydration, NavigationContainer
-├── __tests__/                              # Jest test suites (41 offline unit tests)
+├── eas.json                                # EAS Build profiles (preview APK, production AAB)
+├── __tests__/                              # Jest test suites (42 offline unit tests)
 ├── assets/images/                          # Curated photography, avatar, and neutral fallback asset
 ├── docs/
 │   ├── QA_CHECKLIST.md                     # Manual Android QA testing checklist
@@ -68,10 +124,10 @@ Passport/
 │   │   ├── auth/                           # authApi, authSlice, validation, PassportWordmark, Login & Register screens
 │   │   ├── countries/                      # countriesApi, countriesSlice, countryImageService, useCountryImage, CountryCard, Explore & Details screens
 │   │   ├── favourites/                     # favouritesSlice, FavouritesScreen
-│   │   ├── profile/                        # ProfileScreen
+│   │   ├── profile/                        # ProfileScreen (with Edit Profile modal)
 │   │   └── theme/                          # themeSlice
 │   ├── navigation/                         # RootNavigator, AuthNavigator, MainNavigator, mainTypes
-│   ├── storage/                            # secureStorage, favouritesStorage, themeStorage, countryImageCacheStorage
+│   ├── storage/                            # secureStorage, favouritesStorage, themeStorage, profileStorage, countryImageCacheStorage
 │   ├── theme/                              # Semantic light/dark themes, typography, spacing, radius, shadows, useAppTheme
 │   └── types/                              # Shared Country TypeScript interfaces
 └── workers/
@@ -121,6 +177,7 @@ All cross-screen state lives in Redux Toolkit (`auth`, `countries`, `favourites`
 | Auth access token | `expo-secure-store` | `passport_auth_access_token` | Encrypted device keychain/keystore |
 | Favourite country codes | `AsyncStorage` | `passport_favourite_country_ids` | Stores compact ISO alpha-3 string array only |
 | Theme preference (`light`/`dark`) | `AsyncStorage` | `passport_theme_preference` | Restored before first screen paint |
+| Profile edits (per user ID) | `AsyncStorage` | `passport_profile_overrides_v1` | Persists local Edit Profile changes across restarts |
 | Dynamic Unsplash photo cache | `AsyncStorage` | `passport_country_image_cache_v1` | 7-day TTL; expired & failed entries evicted |
 
 ---
@@ -192,8 +249,11 @@ npx tsc --noEmit
 # Expo ESLint check
 npx expo lint
 
-# Jest automated test suite (41 tests, offline / mocked)
+# Jest automated test suite (42 tests, offline / mocked)
 npm test -- --runInBand
+
+# Build an installable Android APK via EAS Build
+npx eas-cli@latest build --platform android --profile preview
 ```
 
 ---
