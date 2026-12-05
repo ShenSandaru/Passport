@@ -268,7 +268,14 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
               onPress={() => navigation.navigate('Profile')}
               accessibilityRole="button"
               accessibilityLabel="Open profile"
-              style={styles.avatarButton}
+              style={({ pressed }) => [
+                styles.avatarButton,
+                {
+                  borderColor: colors.borderDefault,
+                  backgroundColor: colors.backgroundPrimary,
+                },
+                pressed && styles.avatarButtonPressed,
+              ]}
             >
               <Image
                 source={avatarSource}
@@ -527,12 +534,19 @@ const styles = StyleSheet.create({
   avatarButton: {
     width: layout.touchTarget,
     height: layout.touchTarget,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
+    borderRadius: layout.touchTarget / 2,
+    borderWidth: 1,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarButtonPressed: {
+    opacity: 0.8,
   },
   avatarImage: {
     width: '100%',
     height: '100%',
+    borderRadius: layout.touchTarget / 2,
   },
   greetingTitle: {
     fontFamily: fontFamilies.body,
