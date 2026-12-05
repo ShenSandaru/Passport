@@ -13,6 +13,7 @@ export const REGION_FILTERS: RegionFilter[] = [
 ];
 
 export interface NearbyCountry {
+  id: string;
   flag: string;
   name: string;
 }
@@ -56,9 +57,9 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
       'A place of beautiful contrasts. Ancient temples, quiet mountain villages and electric cities come together in an island nation shaped by ritual, craft and the changing seasons.',
     borders: [],
     nearbyCountries: [
-      { flag: '🇰🇷', name: 'South Korea' },
-      { flag: '🇨🇳', name: 'China' },
-      { flag: '🇷🇺', name: 'Russia' },
+      { id: 'KOR', flag: '🇰🇷', name: 'South Korea' },
+      { id: 'CHN', flag: '🇨🇳', name: 'China' },
+      { id: 'RUS', flag: '🇷🇺', name: 'Russia' },
     ],
     image: require('../../../../assets/images/country-japan.png'),
   },
@@ -118,8 +119,8 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
       'An emerald island in the Indian Ocean where misty tea highlands, ancient rock fortresses and golden coastlines meet.',
     borders: [],
     nearbyCountries: [
-      { flag: '🇮🇳', name: 'India' },
-      { flag: '🇲🇻', name: 'Maldives' },
+      { id: 'IND', flag: '🇮🇳', name: 'India' },
+      { id: 'MDV', flag: '🇲🇻', name: 'Maldives' },
     ],
     image: require('../../../../assets/images/country-sri-lanka.png'),
   },
@@ -141,8 +142,8 @@ export const SAMPLE_COUNTRIES: SampleCountry[] = [
       'A vast southern continent of sunlit harbours, red desert horizons, coral reefs and vibrant coastal cities.',
     borders: [],
     nearbyCountries: [
-      { flag: '🇳🇿', name: 'New Zealand' },
-      { flag: '🇮🇩', name: 'Indonesia' },
+      { id: 'NZL', flag: '🇳🇿', name: 'New Zealand' },
+      { id: 'IDN', flag: '🇮🇩', name: 'Indonesia' },
     ],
     image: require('../../../../assets/images/country-australia.png'),
   },

@@ -1,16 +1,37 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
-import { AppButton, AppCard, ScreenContainer } from '../../../components';
+import {
+  AppButton,
+  AppCard,
+  AppInput,
+  ScreenContainer,
+} from '../../../components';
 import {
   fontFamilies,
+  layout,
   radius,
   spacing,
   typography,
   useAppTheme,
 } from '../../../theme';
-import { logoutThunk, selectAuthUser } from '../../auth/authSlice';
+import {
+  logoutThunk,
+  selectAuthUser,
+  updateProfileThunk,
+} from '../../auth/authSlice';
 import { SAMPLE_PROFILE } from '../../countries/data/sampleCountries';
 import {
   selectFavouriteCount,
@@ -25,6 +46,18 @@ export function ProfileScreen() {
   const savedCount = useAppSelector(selectFavouriteCount);
   const regionsExplored = useAppSelector(selectFavouriteRegionsCount);
 
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [formErrors, setFormErrors] = useState<{
+    firstName?: string;
+    username?: string;
+    email?: string;
+  }>({});
+  const [isSaving, setIsSaving] = useState(false);
+
   const displayName = authUser
     ? `${authUser.firstName} ${authUser.lastName}`.trim() || authUser.username
     : SAMPLE_PROFILE.name;
@@ -35,6 +68,64 @@ export function ProfileScreen() {
 
   const displayEmail = authUser?.email || SAMPLE_PROFILE.email;
   const avatarSource = SAMPLE_PROFILE.avatar;
+
+  const handleOpenEdit = () => {
+    const fallbackParts = SAMPLE_PROFILE.name.split(' ');
+    setFirstName(authUser?.firstName ?? fallbackParts[0] ?? '');
+    setLastName(authUser?.lastName ?? fallbackParts.slice(1).join(' '));
+    setUsername(
+      authUser?.username ?? SAMPLE_PROFILE.handle.replace(/^@+/, ''),
+    );
+    setEmail(authUser?.email ?? SAMPLE_PROFILE.email);
+    setFormErrors({});
+    setIsEditOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    const trimmedFirstName = firstName.trim();
+    const trimmedUsername = username.trim().replace(/^@+/, '');
+    const trimmedEmail = email.trim();
+
+    const nextErrors: {
+      firstName?: string;
+      username?: string;
+      email?: string;
+    } = {};
+
+    if (!trimmedFirstName) {
+      nextErrors.firstName = 'First name is required.';
+    }
+    if (!trimmedUsername) {
+      nextErrors.username = 'Username is required.';
+    } else if (/\s/.test(trimmedUsername)) {
+      nextErrors.username = 'Username cannot contain spaces.';
+    }
+    if (!trimmedEmail) {
+      nextErrors.email = 'Email is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await dispatch(
+        updateProfileThunk({
+          firstName: trimmedFirstName,
+          lastName: lastName.trim(),
+          username: trimmedUsername,
+          email: trimmedEmail,
+        }),
+      );
+      setIsEditOpen(false);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <ScreenContainer
@@ -102,6 +193,29 @@ export function ProfileScreen() {
         <AppCard
           padding={16}
           shadow="none"
+          bordered={false}
+          onPress={handleOpenEdit}
+          accessibilityLabel="Edit profile"
+          style={styles.settingRow}
+        >
+          <Feather
+            name="edit-2"
+            size={20}
+            color={colors.iconPrimary}
+          />
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+            Edit profile
+          </Text>
+          <Feather
+            name="chevron-right"
+            size={20}
+            color={colors.iconPrimary}
+          />
+        </AppCard>
+
+        <AppCard
+          padding={16}
+          shadow="none"
           bordered={isDark}
           onPress={() => dispatch(toggleThemeMode())}
           accessibilityLabel={`Theme preference: ${isDark ? 'Dark' : 'Light'}`}
@@ -165,6 +279,116 @@ export function ProfileScreen() {
         variant="secondary"
         onPress={() => void dispatch(logoutThunk())}
       />
+
+      <Modal
+        visible={isEditOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setIsEditOpen(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: colors.surfaceCard,
+                borderColor: colors.borderDefault,
+              },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.textHeading }]}>
+                Edit profile
+              </Text>
+              <Pressable
+                onPress={() => setIsEditOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close edit profile"
+                hitSlop={spacing[8]}
+                style={styles.modalCloseButton}
+              >
+                <Feather name="x" size={22} color={colors.iconPrimary} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.modalForm}
+            >
+              <AppInput
+                label="First name"
+                value={firstName}
+                onChangeText={(value) => {
+                  setFirstName(value);
+                  if (formErrors.firstName) {
+                    setFormErrors((prev) => ({ ...prev, firstName: undefined }));
+                  }
+                }}
+                placeholder="First name"
+                autoCapitalize="words"
+                error={formErrors.firstName}
+              />
+
+              <AppInput
+                label="Last name"
+                value={lastName}
+                onChangeText={setLastName}
+                placeholder="Last name"
+                autoCapitalize="words"
+              />
+
+              <AppInput
+                label="Username"
+                value={username}
+                onChangeText={(value) => {
+                  setUsername(value);
+                  if (formErrors.username) {
+                    setFormErrors((prev) => ({ ...prev, username: undefined }));
+                  }
+                }}
+                placeholder="username"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={formErrors.username}
+              />
+
+              <AppInput
+                label="Email"
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  if (formErrors.email) {
+                    setFormErrors((prev) => ({ ...prev, email: undefined }));
+                  }
+                }}
+                placeholder="you@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={formErrors.email}
+              />
+
+              <View style={styles.modalActions}>
+                <AppButton
+                  title="Save changes"
+                  onPress={() => void handleSaveProfile()}
+                  loading={isSaving}
+                />
+                <AppButton
+                  title="Cancel"
+                  variant="secondary"
+                  onPress={() => setIsEditOpen(false)}
+                  disabled={isSaving}
+                />
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -256,5 +480,42 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '400',
     lineHeight: 16,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderTopWidth: 1,
+    paddingHorizontal: layout.screenHorizontal,
+    paddingTop: spacing[24],
+    paddingBottom: spacing[24],
+    maxHeight: '88%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing[16],
+  },
+  modalTitle: {
+    ...typography.section,
+  },
+  modalCloseButton: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalForm: {
+    gap: spacing[12],
+    paddingBottom: spacing[8],
+  },
+  modalActions: {
+    marginTop: spacing[8],
+    gap: spacing[8],
   },
 });

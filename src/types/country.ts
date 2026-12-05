@@ -26,6 +26,7 @@ export const REGION_FILTERS: RegionFilter[] = [
 ];
 
 export interface NearbyCountry {
+  id: string;
   flag: string;
   name: string;
 }

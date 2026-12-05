@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { configureStore } from '@reduxjs/toolkit';
 import * as SecureStore from 'expo-secure-store';
 
@@ -5,6 +6,7 @@ import authReducer, {
   loginThunk,
   logoutThunk,
   restoreSessionThunk,
+  updateProfileThunk,
 } from '../src/features/auth/authSlice';
 import {
   validateLoginForm,
@@ -27,6 +29,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 const mockedSecureStore = SecureStore as jest.Mocked<typeof SecureStore>;
+const mockedAsyncStorage = AsyncStorage as jest.Mocked<typeof AsyncStorage>;
 
 function createTestStore() {
   return configureStore({
@@ -182,6 +185,82 @@ describe('Authentication', () => {
     expect(mockedSecureStore.deleteItemAsync).toHaveBeenCalledWith(
       'passport_auth_access_token',
     );
+  });
+
+  it('updates profile in Redux and persists overrides across session restores', async () => {
+    const storage = new Map<string, string>();
+    mockedAsyncStorage.getItem.mockImplementation(
+      async (key) => storage.get(key) ?? null,
+    );
+    mockedAsyncStorage.setItem.mockImplementation(async (key, value) => {
+      storage.set(key, value);
+    });
+
+    globalThis.fetch = jest
+      .fn()
+      .mockImplementationOnce(() =>
+        mockFetchResponse({
+          id: 1,
+          username: 'emilys',
+          email: 'emily@example.com',
+          firstName: 'Emily',
+          lastName: 'Johnson',
+          accessToken: 'token-abc',
+          refreshToken: 'refresh-abc',
+        }),
+      )
+      .mockImplementationOnce(() =>
+        mockFetchResponse({
+          id: 1,
+          username: 'emilys',
+          email: 'emily@example.com',
+          firstName: 'Emily',
+          lastName: 'Johnson',
+        }),
+      )
+      .mockImplementationOnce(() =>
+        mockFetchResponse({
+          id: 1,
+          username: 'emilys',
+          email: 'emily@example.com',
+          firstName: 'Emily',
+          lastName: 'Johnson',
+        }),
+      ) as unknown as typeof fetch;
+
+    const store = createTestStore();
+    await store.dispatch(
+      loginThunk({ username: 'emilys', password: 'emilyspass' }),
+    );
+
+    await store.dispatch(
+      updateProfileThunk({
+        firstName: '  Shen  ',
+        lastName: 'Sandaru',
+        username: '@shensandaru',
+        email: 'shen@passport.travel',
+      }),
+    );
+
+    expect(store.getState().auth.user).toMatchObject({
+      id: 1,
+      firstName: 'Shen',
+      lastName: 'Sandaru',
+      username: 'shensandaru',
+      email: 'shen@passport.travel',
+    });
+
+    mockedSecureStore.getItemAsync.mockResolvedValue('token-abc');
+    const restoredStore = createTestStore();
+    await restoredStore.dispatch(restoreSessionThunk());
+
+    expect(restoredStore.getState().auth.user).toMatchObject({
+      id: 1,
+      firstName: 'Shen',
+      lastName: 'Sandaru',
+      username: 'shensandaru',
+      email: 'shen@passport.travel',
+    });
   });
 
   describe('Registration & login validation', () => {

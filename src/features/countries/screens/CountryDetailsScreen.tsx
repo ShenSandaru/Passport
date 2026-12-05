@@ -104,7 +104,7 @@ export function CountryDetailsScreen({
     }
   }, [dispatch, countryId, hasFullDetails]);
 
-  const borderLabels = useMemo(() => {
+  const borderItems = useMemo(() => {
     if (!country) {
       return [];
     }
@@ -112,7 +112,14 @@ export function CountryDetailsScreen({
     const byCode = new Map(allCountries.map((item) => [item.id, item]));
     return country.borders.map((code) => {
       const match = byCode.get(code);
-      return match ? `${match.flag}  ${match.name}` : code;
+      const id =
+        match?.id ?? (/^[A-Z]{3}$/.test(code.trim()) ? code.trim() : undefined);
+      return {
+        key: code,
+        id,
+        label: match ? `${match.flag}  ${match.name}` : code,
+        name: match?.name ?? code,
+      };
     });
   }, [country, allCountries]);
 
@@ -318,7 +325,7 @@ export function CountryDetailsScreen({
             <Text style={[styles.sectionTitle, { color: colors.textHeading }]}>
               Border countries
             </Text>
-            {borderLabels.length === 0 ? (
+            {borderItems.length === 0 ? (
               <Text
                 style={[styles.borderEmptyText, { color: colors.textSecondary }]}
               >
@@ -330,15 +337,26 @@ export function CountryDetailsScreen({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.nearbyList}
               >
-                {borderLabels.map((border) => (
-                  <View
-                    key={border}
-                    style={[
+                {borderItems.map((border) => (
+                  <Pressable
+                    key={border.key}
+                    disabled={!border.id}
+                    onPress={() => {
+                      if (border.id) {
+                        navigation.push('CountryDetails', {
+                          countryId: border.id,
+                        });
+                      }
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${border.name} details`}
+                    style={({ pressed }) => [
                       styles.nearbyCard,
                       {
                         backgroundColor: colors.surfaceCard,
                         borderColor: colors.borderDefault,
                       },
+                      pressed && border.id ? styles.nearbyCardPressed : null,
                     ]}
                   >
                     <Text
@@ -347,9 +365,9 @@ export function CountryDetailsScreen({
                         { color: colors.textPrimary },
                       ]}
                     >
-                      {border}
+                      {border.label}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </ScrollView>
             )}
@@ -368,14 +386,22 @@ export function CountryDetailsScreen({
                 contentContainerStyle={styles.nearbyList}
               >
                 {country.nearbyCountries.map((nearby) => (
-                  <View
-                    key={nearby.name}
-                    style={[
+                  <Pressable
+                    key={nearby.id}
+                    onPress={() =>
+                      navigation.push('CountryDetails', {
+                        countryId: nearby.id,
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${nearby.name} details`}
+                    style={({ pressed }) => [
                       styles.nearbyCard,
                       {
                         backgroundColor: colors.surfaceCard,
                         borderColor: colors.borderDefault,
                       },
+                      pressed && styles.nearbyCardPressed,
                     ]}
                   >
                     <Text
@@ -386,7 +412,7 @@ export function CountryDetailsScreen({
                     >
                       {`${nearby.flag}  ${nearby.name}`}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </ScrollView>
             </View>
@@ -554,6 +580,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  nearbyCardPressed: {
+    opacity: 0.75,
   },
   nearbyText: {
     ...typography.label,

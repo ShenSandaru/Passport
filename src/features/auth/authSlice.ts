@@ -2,6 +2,11 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import type { RootState } from '../../app/store';
 import {
+  loadProfileOverride,
+  saveProfileOverride,
+  type ProfileOverride,
+} from '../../storage/profileStorage';
+import {
   deleteAccessToken,
   getAccessToken,
   saveAccessToken,
@@ -45,6 +50,20 @@ const initialState: AuthState = {
   registerMessage: null,
 };
 
+async function applyProfileOverride(user: AuthUser): Promise<AuthUser> {
+  const override = await loadProfileOverride(user.id);
+  if (!override) {
+    return user;
+  }
+  return {
+    ...user,
+    firstName: override.firstName,
+    lastName: override.lastName,
+    username: override.username,
+    email: override.email,
+  };
+}
+
 export const loginThunk = createAsyncThunk<
   { user: AuthUser; accessToken: string },
   LoginRequest,
@@ -52,7 +71,9 @@ export const loginThunk = createAsyncThunk<
 >('auth/login', async (credentials, { rejectWithValue }) => {
   try {
     const loginData = await loginUser(credentials);
-    const currentUser = await getCurrentUser(loginData.accessToken);
+    const currentUser = await applyProfileOverride(
+      await getCurrentUser(loginData.accessToken),
+    );
     await saveAccessToken(loginData.accessToken);
     return {
       user: currentUser,
@@ -88,7 +109,9 @@ export const restoreSessionThunk = createAsyncThunk<
     }
 
     try {
-      const currentUser = await getCurrentUser(storedToken);
+      const currentUser = await applyProfileOverride(
+        await getCurrentUser(storedToken),
+      );
       return {
         user: currentUser,
         accessToken: storedToken,
@@ -110,6 +133,26 @@ export const restoreSessionThunk = createAsyncThunk<
 
 export const logoutThunk = createAsyncThunk('auth/logout', async () => {
   await deleteAccessToken();
+});
+
+export const updateProfileThunk = createAsyncThunk<
+  ProfileOverride,
+  ProfileOverride,
+  { state: RootState }
+>('auth/updateProfile', async (payload, { getState }) => {
+  const cleaned: ProfileOverride = {
+    firstName: payload.firstName.trim(),
+    lastName: payload.lastName.trim(),
+    username: payload.username.trim().replace(/^@+/, ''),
+    email: payload.email.trim(),
+  };
+
+  const currentUser = getState().auth.user;
+  if (currentUser) {
+    await saveProfileOverride(currentUser.id, cleaned);
+  }
+
+  return cleaned;
 });
 
 export const registerThunk = createAsyncThunk<
@@ -195,6 +238,17 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.status = 'idle';
         state.error = null;
+      })
+      .addCase(updateProfileThunk.fulfilled, (state, action) => {
+        if (state.user) {
+          state.user = {
+            ...state.user,
+            firstName: action.payload.firstName,
+            lastName: action.payload.lastName,
+            username: action.payload.username,
+            email: action.payload.email,
+          };
+        }
       })
       .addCase(registerThunk.pending, (state) => {
         state.registerStatus = 'loading';
