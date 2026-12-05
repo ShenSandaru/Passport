@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
@@ -165,8 +165,8 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             ]}
           >
             {rememberMe ? (
-              <Ionicons
-                name="checkmark"
+              <Feather
+                name="check"
                 size={12}
                 color={colors.actionOnPrimary}
               />

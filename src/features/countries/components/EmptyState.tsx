@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { AppButton } from '../../../components';
 import { fontFamilies, spacing, useAppTheme } from '../../../theme';
@@ -21,7 +21,7 @@ export function EmptyState({
 
   return (
     <View style={styles.container}>
-      <Ionicons name="globe-outline" size={64} color={colors.iconAccent} />
+      <Feather name="globe" size={64} color={colors.iconAccent} />
       <Text style={[styles.title, { color: colors.textHeading }]}>{title}</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         {subtitle}

@@ -1,5 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { AppButton, AppCard, ScreenContainer } from '../../../components';
@@ -110,9 +110,9 @@ export function ProfileScreen() {
             isDark && { borderColor: colors.actionPrimary },
           ]}
         >
-          <Ionicons
-            name="sunny-outline"
-            size={24}
+          <Feather
+            name="sun"
+            size={22}
             color={colors.iconPrimary}
           />
           <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
@@ -126,8 +126,8 @@ export function ProfileScreen() {
           >
             {isDark ? '✓ Dark' : 'Light'}
           </Text>
-          <Ionicons
-            name="chevron-forward"
+          <Feather
+            name="chevron-right"
             size={20}
             color={colors.iconPrimary}
           />
@@ -141,9 +141,9 @@ export function ProfileScreen() {
           accessibilityLabel="About Passport"
           style={styles.settingRow}
         >
-          <Ionicons
-            name="information-circle-outline"
-            size={24}
+          <Feather
+            name="info"
+            size={22}
             color={colors.iconPrimary}
           />
           <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
@@ -152,8 +152,8 @@ export function ProfileScreen() {
           <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
             {SAMPLE_PROFILE.appVersion}
           </Text>
-          <Ionicons
-            name="chevron-forward"
+          <Feather
+            name="chevron-right"
             size={20}
             color={colors.iconPrimary}
           />

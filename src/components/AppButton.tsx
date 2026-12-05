@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { radius, spacing, typography, useAppTheme } from '../theme';
 
@@ -20,7 +20,7 @@ export interface AppButtonProps {
   variant?: AppButtonVariant;
   loading?: boolean;
   disabled?: boolean;
-  iconName?: ComponentProps<typeof Ionicons>['name'];
+  iconName?: ComponentProps<typeof Feather>['name'];
   icon?: ReactNode;
   iconPosition?: 'left' | 'right';
   fullWidth?: boolean;
@@ -87,7 +87,7 @@ export function AppButton({
       return icon;
     }
     if (iconName) {
-      return <Ionicons name={iconName} size={ICON_SIZE} color={contentColor} />;
+      return <Feather name={iconName} size={ICON_SIZE} color={contentColor} />;
     }
     return null;
   };

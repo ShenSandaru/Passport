@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
@@ -72,7 +72,7 @@ export function CountryDetailsScreen({
   route,
 }: CountryDetailsScreenProps) {
   const { colors } = useAppTheme();
-  const { countryId, country: routeCountry } = route.params;
+  const { countryId } = route.params;
   const dispatch = useAppDispatch();
 
   const storeCountry = useAppSelector((state) =>
@@ -86,7 +86,7 @@ export function CountryDetailsScreen({
   const allCountries = useAppSelector(selectAllCountries);
   const saved = useAppSelector((state) => selectIsFavourite(state, countryId));
 
-  const country = storeCountry ?? routeCountry ?? null;
+  const country = storeCountry ?? null;
   const {
     imageSource: heroSource,
     alt: heroAlt,
@@ -176,8 +176,8 @@ export function CountryDetailsScreen({
                 pressed && styles.circleButtonPressed,
               ]}
             >
-              <Ionicons
-                name="chevron-back"
+              <Feather
+                name="chevron-left"
                 size={24}
                 color={colors.heroCircleIcon}
               />
@@ -195,10 +195,10 @@ export function CountryDetailsScreen({
                 pressed && styles.circleButtonPressed,
               ]}
             >
-              <Ionicons
-                name={saved ? 'heart' : 'heart-outline'}
-                size={24}
-                color={saved ? colors.heroHeartIcon : colors.heroCircleIcon}
+              <Feather
+                name="heart"
+                size={22}
+                color={saved ? colors.heroHeartIcon : colors.textMuted}
               />
             </Pressable>
           </View>
@@ -252,8 +252,8 @@ export function CountryDetailsScreen({
                   accessibilityRole="link"
                   accessibilityLabel="View original photo on Unsplash"
                 >
-                  <Ionicons
-                    name="open-outline"
+                  <Feather
+                    name="external-link"
                     size={13}
                     color={colors.actionPrimary}
                   />
@@ -405,7 +405,7 @@ export function CountryDetailsScreen({
       >
         <AppButton
           title={saved ? 'Saved to Favourites' : 'Save to Favourites'}
-          iconName={saved ? 'heart' : 'heart-outline'}
+          iconName="heart"
           onPress={() => dispatch(toggleFavourite(country.id))}
         />
       </View>

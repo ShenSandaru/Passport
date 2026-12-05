@@ -9,11 +9,11 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { radius, spacing, typography, useAppTheme } from '../theme';
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
 export interface AppInputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
@@ -22,8 +22,8 @@ export interface AppInputProps extends Omit<TextInputProps, 'style'> {
   placeholder?: string;
   error?: string;
   secureTextEntry?: boolean;
-  leftIcon?: IoniconName;
-  rightIcon?: IoniconName;
+  leftIcon?: FeatherIconName;
+  rightIcon?: FeatherIconName;
   onRightIconPress?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -52,10 +52,10 @@ export function AppInput({
 
   const hasError = Boolean(error);
   const showPasswordToggle = secureTextEntry && !rightIcon;
-  const resolvedRightIcon: IoniconName | undefined = showPasswordToggle
+  const resolvedRightIcon: FeatherIconName | undefined = showPasswordToggle
     ? isPasswordVisible
-      ? 'eye-off-outline'
-      : 'eye-outline'
+      ? 'eye-off'
+      : 'eye'
     : rightIcon;
 
   const handleRightIconPress = () => {
@@ -93,7 +93,7 @@ export function AppInput({
         ]}
       >
         {leftIcon ? (
-          <Ionicons
+          <Feather
             name={leftIcon}
             size={ICON_SIZE}
             color={hasError ? colors.statusError : colors.textSecondary}
@@ -135,7 +135,7 @@ export function AppInput({
                 : undefined
             }
           >
-            <Ionicons
+            <Feather
               name={resolvedRightIcon}
               size={ICON_SIZE}
               color={showPasswordToggle ? colors.iconPrimary : colors.textSecondary}

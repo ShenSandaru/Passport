@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -10,15 +10,15 @@ import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import { spacing, typography, useAppTheme } from '../theme';
 import type { MainStackParamList, MainTabParamList } from './mainTypes';
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
-const TAB_ICONS: Record<keyof MainTabParamList, IoniconName> = {
-  Explore: 'compass-outline',
-  Favourites: 'heart-outline',
-  Profile: 'person-outline',
+const TAB_ICONS: Record<keyof MainTabParamList, FeatherIconName> = {
+  Explore: 'compass',
+  Favourites: 'heart',
+  Profile: 'user',
 };
 
 function MainTabNavigator() {
@@ -44,7 +44,7 @@ function MainTabNavigator() {
           paddingBottom: spacing[12],
         },
         tabBarIcon: ({ color }) => (
-          <Ionicons name={TAB_ICONS[route.name]} size={24} color={color} />
+          <Feather name={TAB_ICONS[route.name]} size={24} color={color} />
         ),
       })}
     >

@@ -5,6 +5,7 @@ import countriesReducer, {
   COUNTRIES_PAGE_SIZE,
   fetchCountriesThunk,
   loadNextPage,
+  resetPagination,
   searchCountriesThunk,
   selectFilteredCountries,
   selectHasMoreCountries,
@@ -173,5 +174,39 @@ describe('Countries', () => {
     const filtered = selectFilteredCountries(state);
     expect(filtered).toHaveLength(1);
     expect(filtered[0].id).toBe('ITA');
+  });
+
+  it('recovers from API errors on retry and resets pagination on refresh', async () => {
+    const batch = Array.from({ length: 25 }, (_, i) =>
+      makeApiCountry(`R${String(i).padStart(2, '0')}`, `Country ${i}`, 'Asia'),
+    );
+
+    globalThis.fetch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockImplementationOnce(() =>
+        mockFetchResponse(batch),
+      ) as unknown as typeof fetch;
+
+    const store = createCountriesStore();
+
+    // First attempt fails
+    await store.dispatch(fetchCountriesThunk());
+    expect(store.getState().countries.status).toBe('failed');
+    expect(store.getState().countries.error).toBeTruthy();
+
+    // Retry succeeds and unblocks pagination
+    await store.dispatch(fetchCountriesThunk());
+    expect(store.getState().countries.status).toBe('succeeded');
+    expect(store.getState().countries.error).toBeNull();
+
+    store.dispatch(loadNextPage());
+    expect(store.getState().countries.visibleCount).toBe(
+      COUNTRIES_PAGE_SIZE * 2,
+    );
+
+    // Pull-to-refresh resets pagination to page 1
+    store.dispatch(resetPagination());
+    expect(store.getState().countries.visibleCount).toBe(COUNTRIES_PAGE_SIZE);
   });
 });

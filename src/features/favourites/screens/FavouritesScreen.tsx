@@ -102,7 +102,6 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps) {
                     onPress={() =>
                       navigation.navigate('CountryDetails', {
                         countryId: country.id,
-                        country,
                       })
                     }
                     onToggleFavourite={() =>

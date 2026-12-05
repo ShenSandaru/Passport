@@ -9,7 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import {
   layout,
@@ -90,10 +90,10 @@ export const CountryCard = memo(function CountryCard({
             pressed && styles.favouriteButtonPressed,
           ]}
         >
-          <Ionicons
-            name={isFavourite ? 'heart' : 'heart-outline'}
-            size={24}
-            color={isFavourite ? colors.heroHeartIcon : colors.heroCircleIcon}
+          <Feather
+            name="heart"
+            size={22}
+            color={isFavourite ? colors.heroHeartIcon : colors.textMuted}
           />
         </Pressable>
       </View>

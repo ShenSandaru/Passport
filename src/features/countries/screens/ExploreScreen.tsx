@@ -11,7 +11,7 @@ import {
   View,
   type ListRenderItem,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -220,7 +220,6 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     (country: Country) => {
       navigation.navigate('CountryDetails', {
         countryId: country.id,
-        country,
       });
     },
     [navigation],
@@ -255,8 +254,8 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
         <View style={styles.greetingBlock}>
           <View style={styles.brandRow}>
             <View style={styles.wordmarkRow}>
-              <Ionicons
-                name="globe-outline"
+              <Feather
+                name="globe"
                 size={24}
                 color={colors.textHeading}
               />
@@ -293,8 +292,8 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
           value={searchQuery}
           onChangeText={handleSearchChange}
           placeholder="Search countries..."
-          leftIcon="search-outline"
-          rightIcon={searchQuery ? 'close-circle-outline' : 'arrow-forward'}
+          leftIcon="search"
+          rightIcon={searchQuery ? 'x-circle' : 'arrow-right'}
           onRightIconPress={
             searchQuery ? () => handleSearchChange('') : undefined
           }
@@ -336,8 +335,8 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
             >
               Find your next journey
             </Text>
-            <Ionicons
-              name="arrow-forward"
+            <Feather
+              name="arrow-right"
               size={18}
               color={colors.imageOnImage}
             />
@@ -441,8 +440,8 @@ export function ExploreScreen({ navigation }: ExploreScreenProps) {
     if (!hasMore) {
       return (
         <View style={styles.endOfList}>
-          <Ionicons
-            name="checkmark-circle-outline"
+          <Feather
+            name="check-circle"
             size={24}
             color={colors.iconAccent}
           />

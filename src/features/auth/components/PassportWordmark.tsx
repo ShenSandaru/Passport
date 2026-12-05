@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { fontFamilies, spacing, typography, useAppTheme } from '../../../theme';
 
@@ -8,7 +8,7 @@ export function PassportWordmark() {
 
   return (
     <View style={styles.container} accessibilityRole="header">
-      <Ionicons name="globe-outline" size={24} color={colors.textHeading} />
+      <Feather name="globe" size={24} color={colors.textHeading} />
       <Text style={[styles.wordmark, { color: colors.textHeading }]}>
         passport
       </Text>
