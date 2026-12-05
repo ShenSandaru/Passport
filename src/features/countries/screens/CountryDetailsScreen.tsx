@@ -37,7 +37,7 @@ function FactCard({ label, value }: FactItemProps) {
     <AppCard
       padding={12}
       shadow="none"
-      bordered={false}
+      bordered
       style={styles.factCard}
     >
       <Text style={styles.factLabel}>{label}</Text>
@@ -67,10 +67,11 @@ export function CountryDetailsScreen({
         <View style={styles.hero}>
           <Image
             source={country.image}
-            style={StyleSheet.absoluteFill}
+            style={styles.heroImage}
             resizeMode="cover"
             accessibilityLabel={country.name}
           />
+          <View style={styles.heroScrim} pointerEvents="none" />
 
           <View style={styles.heroControls}>
             <Pressable
@@ -206,15 +207,35 @@ export function CountryDetailsScreen({
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
+    backgroundColor: colors.ivory,
   },
   scrollContent: {
-    paddingBottom: spacing[24],
+    paddingBottom: spacing[32],
+    backgroundColor: colors.ivory,
   },
   hero: {
     height: 274,
     width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: colors.deep,
     paddingTop: spacing[12],
     paddingHorizontal: layout.screenHorizontal,
+  },
+  heroImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 96,
+    backgroundColor: 'rgba(16, 47, 41, 0.16)',
   },
   heroControls: {
     flexDirection: 'row',
@@ -233,6 +254,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   body: {
+    backgroundColor: colors.ivory,
     paddingHorizontal: layout.screenHorizontal,
     paddingTop: spacing[24],
     gap: 20,
@@ -274,8 +296,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.body,
     fontSize: 13,
     fontWeight: '400',
-    lineHeight: 19,
-    color: colors.textSecondary,
+    lineHeight: 20,
+    color: colors.text,
   },
   factsGrid: {
     gap: spacing[12],
@@ -327,6 +349,8 @@ const styles = StyleSheet.create({
   },
   actionBar: {
     backgroundColor: colors.ivory,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     paddingHorizontal: layout.screenHorizontal,
     paddingVertical: spacing[12],
   },
