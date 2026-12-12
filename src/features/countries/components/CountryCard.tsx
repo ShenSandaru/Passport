@@ -79,6 +79,7 @@ export const CountryCard = memo(function CountryCard({
             onToggleFavourite();
           }}
           accessibilityRole="button"
+          accessibilityState={{ selected: isFavourite }}
           accessibilityLabel={
             isFavourite
               ? `Remove ${country.name} from favourites`
@@ -86,14 +87,18 @@ export const CountryCard = memo(function CountryCard({
           }
           style={({ pressed }) => [
             styles.favouriteButton,
-            { backgroundColor: colors.heroCircleBackground },
+            {
+              backgroundColor: isFavourite
+                ? colors.actionPrimary
+                : colors.heroCircleBackground,
+            },
             pressed && styles.favouriteButtonPressed,
           ]}
         >
           <Feather
             name="heart"
-            size={22}
-            color={isFavourite ? colors.heroHeartIcon : colors.textMuted}
+            size={20}
+            color={isFavourite ? colors.actionOnPrimary : colors.textMuted}
           />
         </Pressable>
       </View>

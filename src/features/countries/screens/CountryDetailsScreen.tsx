@@ -193,19 +193,24 @@ export function CountryDetailsScreen({
             <Pressable
               onPress={() => dispatch(toggleFavourite(country.id))}
               accessibilityRole="button"
+              accessibilityState={{ selected: saved }}
               accessibilityLabel={
                 saved ? 'Remove from favourites' : 'Save to favourites'
               }
               style={({ pressed }) => [
                 styles.circleButton,
-                { backgroundColor: colors.heroCircleBackground },
+                {
+                  backgroundColor: saved
+                    ? colors.actionPrimary
+                    : colors.heroCircleBackground,
+                },
                 pressed && styles.circleButtonPressed,
               ]}
             >
               <Feather
                 name="heart"
-                size={22}
-                color={saved ? colors.heroHeartIcon : colors.textMuted}
+                size={20}
+                color={saved ? colors.actionOnPrimary : colors.textMuted}
               />
             </Pressable>
           </View>
@@ -431,7 +436,8 @@ export function CountryDetailsScreen({
       >
         <AppButton
           title={saved ? 'Saved to Favourites' : 'Save to Favourites'}
-          iconName="heart"
+          iconName={saved ? 'check' : 'heart'}
+          variant={saved ? 'secondary' : 'primary'}
           onPress={() => dispatch(toggleFavourite(country.id))}
         />
       </View>
