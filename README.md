@@ -18,11 +18,9 @@ It pairs an editorial travel-companion aesthetic (Light Mode & Figma-approved Da
 
 ## Screenshots
 
-> Capture these 5 screenshots on your Android device (Expo Go) and place them under `docs/screenshots/` to display them in this README:
-
 | Login | Explore (Home) | Country Details | Favourites | Infinite Scroll |
 |---|---|---|---|---|
-| `docs/screenshots/login.png` | `docs/screenshots/explore.png` | `docs/screenshots/country-details.png` | `docs/screenshots/favourites.png` | `docs/screenshots/infinite-scroll.png` |
+| ![Login screen](docs/screenshots/login.png) | ![Explore screen](docs/screenshots/explore.png) | ![Country Details screen](docs/screenshots/country-details.png) | ![Favourites screen](docs/screenshots/favourites.png) | ![Infinite Scroll in Explore](docs/screenshots/infinite-scroll.png) |
 
 ---
 
