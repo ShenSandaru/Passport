@@ -15,7 +15,7 @@ This document records how AI tools were used during the development of the **Pas
 - Translating Figma Light Mode and Dark Mode ("Forest after dusk") design frames into semantic theme tokens (`src/theme/themes.ts`) and reusable UI components (`src/components/`).
 - Scaffolding the four Redux Toolkit slices (`authSlice`, `countriesSlice`, `favouritesSlice`, `themeSlice`) and `createListenerMiddleware` persistence wiring.
 - Implementing the `apicountries.com` service, DummyJSON auth service, `expo-secure-store` / `AsyncStorage` wrappers, and the standalone Cloudflare Worker Unsplash proxy (`workers/unsplash-image-proxy/`).
-- Writing offline Jest unit test suites (`__tests__/*.test.ts`) and QA/demo documentation.
+- Writing offline Jest unit test suites (`__tests__/*.test.ts`) and QA/traceability documentation.
 
 ---
 
